@@ -124,6 +124,7 @@ jobs:
         run: |
           echo "BETTER_AUTH_SECRET=$(openssl rand -hex 32)" >>"$GITHUB_ENV"
           echo "KEK_BASE64=$(openssl rand -base64 32)" >>"$GITHUB_ENV"
+          echo "STATUS_SIGNING_KEY=$(openssl rand -hex 32)" >>"$GITHUB_ENV"
       - name: Start the Compose stack (Postgres, MinIO, Mailpit)
         run: bash infra/scripts/dev-up.sh
       - name: Migrate and seed (demo seed, then the 1,000-seat tenants)

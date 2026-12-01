@@ -197,7 +197,7 @@ test.describe('capture inbox accessibility', { tag: '@a11y' }, () => {
  * taken while the proposal cards (`@container`) and the collapse grid were still settling (a 1124px
  * page against the 3049px baseline). Gate the shot on observable layout stability instead.
  */
-async function layoutSettled(page: Page, cards: number): Promise<void> {
+async function layoutSettled(page: Page, cards: number, testInfo: TestInfo): Promise<void> {
   await streamSettled(page);
   await page.evaluate(() => document.fonts.ready);
   const first = page.locator('[data-proposal-id]').first();
@@ -214,16 +214,24 @@ async function layoutSettled(page: Page, cards: number): Promise<void> {
         }),
     );
   const width = async () => (cards > 0 ? ((await first.boundingBox())?.width ?? 0) : 0);
-  await expect
-    .poll(
-      async () => {
-        const before = `${String(await width())}x${await frame()}`;
-        const after = `${String(await width())}x${await frame()}`;
-        return before === after ? 'stable' : `${before} -> ${after}`;
-      },
-      { message: 'inbox layout did not settle before the screenshot' },
-    )
-    .toBe('stable');
+  try {
+    await expect
+      .poll(
+        async () => {
+          const before = `${String(await width())}x${await frame()}`;
+          const after = `${String(await width())}x${await frame()}`;
+          return before === after ? 'stable' : `${before} -> ${after}`;
+        },
+        { message: 'inbox layout did not settle before the screenshot' },
+      )
+      .toBe('stable');
+  } catch (error) {
+    await testInfo.attach('inbox-layout', {
+      body: `card width ${String(await width())}px, page height ${await frame()}px`,
+      contentType: 'text/plain',
+    });
+    throw error;
+  }
 }
 
 function skipWithoutBaseline(testInfo: TestInfo, name: string) {
@@ -244,7 +252,7 @@ test.describe('capture inbox visual baselines', { tag: '@visual' }, () => {
       await seedInbox(db.name, { ...seed, captures: [...(seed.captures ?? [])] });
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await openInbox(page, asUser);
-      await layoutSettled(page, 'tasks' in seed ? seed.tasks : 0);
+      await layoutSettled(page, 'tasks' in seed ? seed.tasks : 0, testInfo);
       await expect(page).toHaveScreenshot(`inbox-${name}.png`, { fullPage: true });
     });
   }

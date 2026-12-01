@@ -272,7 +272,9 @@ describe('usage page (server)', () => {
       { workspaceId: WORKSPACE.id, userId: 'u-owner' },
       expect.any(Function),
     );
-    expect(getUsage).toHaveBeenCalledTimes(8);
+    // One read per usage key, including `fetch.cost_micros` (#506) and `copilot.questions` (#1115),
+    // which have no meter card.
+    expect(getUsage).toHaveBeenCalledTimes(11);
 
     // Active matters are unlimited here: no bar, the plain value and `No limit on your plan`.
     const bars = screen.getAllByRole('progressbar');

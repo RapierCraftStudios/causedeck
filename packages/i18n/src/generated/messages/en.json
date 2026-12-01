@@ -45,7 +45,10 @@
       "practice": "Practice",
       "settings": "Settings"
     },
-    "enquiries": "Enquiries"
+    "enquiries": "Enquiries",
+    "import": "Import",
+    "research": "Research",
+    "copilot": "Copilot"
   },
   "palette": {
     "title": "Command palette",
@@ -176,8 +179,8 @@
       },
       "settings": {
         "description": "Workspace profile, members, roles and privacy.",
-        "empty": "Settings are coming soon.",
-        "hint": "Workspace profile, members, roles and privacy settings are on the way."
+        "empty": "Pick a section in the settings list.",
+        "hint": "Workspace profile, members, roles and privacy settings are in the list."
       },
       "goTo": "Go to {destination}"
     },
@@ -197,8 +200,7 @@
     "permissionDenied": {
       "title": "No access",
       "message": "You do not have access to this area.",
-      "requestAccess": "Request access",
-      "requestAccessSoon": "Access requests are coming soon."
+      "askOwner": "Ask a workspace owner to change your role if you need this."
     },
     "permission": {
       "ownersOnly": "Only owners can do this",
@@ -228,8 +230,12 @@
       "noMatches": "No workspaces match.",
       "current": "Current workspace",
       "create": "Create workspace",
+      "switching": "Switching workspace",
       "join": "Join with invite",
-      "switching": "Switching workspace"
+      "joinLabel": "Invite link or code",
+      "joinPlaceholder": "Paste the invite link or code",
+      "joinSubmit": "Open invitation",
+      "joinInvalid": "That does not look like an invite link or code. Paste the link from the invitation email."
     },
     "userMenu": {
       "label": "Account menu",
@@ -259,8 +265,8 @@
       "title": "Capture",
       "voice": "Voice note",
       "file": "Photo or file",
-      "paste": "Paste text",
-      "soon": "Available with Capture."
+      "hint": "Choose how to capture.",
+      "paste": "Paste text"
     },
     "sheet": {
       "close": "Close"
@@ -294,6 +300,25 @@
       "error": "We could not start the demo. Please try again.",
       "busy": "Too many demos were started from this network. Please try again in an hour.",
       "back": "Back to sign in"
+    },
+    "pasteText": {
+      "title": "Paste text",
+      "description": "Paste an order, a message or your own note. CauseDeck reads it like any other capture and puts what it finds in your inbox.",
+      "label": "Text to capture",
+      "placeholder": "Paste or type here",
+      "save": "Save capture",
+      "saved": "Saved. It is being read; anything found will appear in your inbox for you to confirm.",
+      "another": "Paste more",
+      "done": "Done",
+      "close": "Close",
+      "offline": "You are offline. Pasted text is saved when you reconnect, so Save stays off until then.",
+      "privacy": "Nothing is sent or filed. You confirm every proposal in the inbox.",
+      "errors": {
+        "forbidden": "You do not have permission to add captures here.",
+        "channelOff": "Typed and pasted notes are switched off for this workspace.",
+        "tooLong": "That text is too long. Paste it in smaller parts.",
+        "generic": "Could not save that. Nothing changed. Try again."
+      }
     }
   },
   "auth": {
@@ -900,6 +925,10 @@
         "digestNews": {
           "label": "Legal news digest",
           "description": "One daily digest of legal news, with the items for your practice areas and forums first."
+        },
+        "onboardingNudge": {
+          "label": "Setup reminders",
+          "description": "A nudge for the next setup step you have not finished."
         }
       },
       "mandatory": "Security alerts are always sent in the app and by email so you never miss a sign-in or account change.",
@@ -986,7 +1015,6 @@
     "title": "Billing",
     "description": "Your plan, seats, payment method and invoices for {workspace}.",
     "loading": "Loading billing",
-    "comingSoon": "Available soon",
     "permissionDenied": "Only workspace owners can manage billing.",
     "error": {
       "title": "Could not load billing.",
@@ -1129,6 +1157,7 @@
       "unsupported": "Your payment provider cannot undo a scheduled cancellation. Subscribe again after the plan ends.",
       "forbidden": "Only workspace owners can manage billing.",
       "offline": "You are offline. Billing changes are unavailable until you reconnect.",
+      "demo": "Billing changes are not available in a demo workspace. Nothing here reaches a payment provider.",
       "generic": "Something went wrong. Try again."
     }
   },
@@ -1649,6 +1678,7 @@
       "nav": {
         "profile": "Profile",
         "security": "Security",
+        "learn": "Practice school",
         "danger": "Danger zone"
       },
       "loading": "Loading your account",
@@ -1685,6 +1715,34 @@
       "security": {
         "title": "Security",
         "description": "Passkeys, two-factor authentication, sessions and connected accounts."
+      },
+      "learn": {
+        "title": "Practice school",
+        "description": "Free lessons for juniors and law students. Mark a module done to keep your place; this stays with your account in every workspace.",
+        "progress": "{done} of {total} modules done",
+        "listLabel": "Practice school modules",
+        "note": "Lessons are published on the CauseDeck site once a practising advocate has reviewed and dated them. You can mark a module done now and change it any time.",
+        "status": {
+          "done": "Done",
+          "pending": "Not done"
+        },
+        "markDone": "Mark as done",
+        "markUndone": "Mark as not done",
+        "markDoneLabel": "Mark {title} as done",
+        "markUndoneLabel": "Mark {title} as not done",
+        "toast": {
+          "done": "Marked as done.",
+          "undone": "Marked as not done.",
+          "failed": "Could not save your progress. Try again."
+        },
+        "modules": {
+          "court-day-practice": "Court-day practice",
+          "reading-cause-lists": "Reading cause lists",
+          "listings-and-mentions": "Listings and mentions",
+          "filing-and-defect-cures": "Filing and curing defects",
+          "limitation-basics": "Limitation basics",
+          "using-the-os": "Using CauseDeck as your practice desk"
+        }
       },
       "passkeys": {
         "title": "Passkeys",
@@ -2842,6 +2900,7 @@
       },
       "marker": {
         "label": "Court is at item",
+        "placeholder": "Item no.",
         "set": "Set",
         "clear": "Clear",
         "invalid": "Enter an item number.",
@@ -3013,6 +3072,16 @@
     "empty": {
       "title": "No figures yet",
       "hint": "Figures appear once matters in this workspace have filing dates, listings and hearings."
+    },
+    "timeline": {
+      "title": "Expected timeline",
+      "hint": "From this workspace's own matters in the same forum and case type. An estimate, not a promise.",
+      "proceeding": "{court}, {caseType}",
+      "listingDelay": "Median time to first listing",
+      "disposalTime": "Median time to disposal",
+      "basedOn": "Based on {count, plural, one {# matter} other {# matters}}",
+      "narrowedToStage": "Matters first listed at the same stage.",
+      "minimum": "Figures from fewer than {min} matters are withheld."
     }
   },
   "matters": {
@@ -3137,6 +3206,7 @@
         "people": "People",
         "documents": "Documents",
         "research": "Research",
+        "copilot": "Copilot",
         "memory": "Memory"
       },
       "status": {
@@ -4595,14 +4665,16 @@
       "editor": "Editor",
       "facts": "Facts",
       "versions": "Versions",
-      "precedents": "Precedents"
+      "precedents": "Precedents",
+      "authorities": "Authorities"
     },
     "actions": {
       "title": "Draft actions",
       "save": "Save draft",
       "showFacts": "Show facts",
       "showVersions": "Show versions",
-      "showPrecedents": "Show precedents"
+      "showPrecedents": "Show precedents",
+      "showAuthorities": "Show authorities"
     },
     "checks": {
       "citations": {
@@ -4610,8 +4682,22 @@
         "checkFailed": "The citations could not be checked. Try again.",
         "acknowledged": "Acknowledged",
         "jump": "Go to {citation}",
-        "blocked": "{count, plural, one {# citation was not found and is not acknowledged.} other {# citations were not found and are not acknowledged.}} Export is blocked until you acknowledge them.",
-        "acknowledge": "Acknowledge not-found citations"
+        "blocked": "{count, plural, one {# citation is not verified and is not acknowledged.} other {# citations are not verified and are not acknowledged.}} Export is blocked until you acknowledge them.",
+        "acknowledge": "Acknowledge unverified citations",
+        "reason": {
+          "unresolved": "Not found in the corpus or any source.",
+          "unknown": "Could not be verified.",
+          "resolver_unavailable": "The citation source was unavailable. Check again later.",
+          "throttled": "The check limit was reached. Check again later.",
+          "ambiguous": "More than one judgment matches this citation.",
+          "title_mismatch": "The case title does not match the cited judgment.",
+          "title_missing": "There is no case title to compare with the cited judgment.",
+          "unsupported": "This kind of citation cannot be checked automatically.",
+          "quote_not_found": "The quote is not in the cited judgment.",
+          "pinpoint_not_found": "The cited paragraph or page is not in the judgment.",
+          "section_not_found": "The cited section was not found in the Act."
+        },
+        "openSource": "Open source"
       },
       "consistency": {
         "notRun": "Run the checks to see findings.",
@@ -4637,7 +4723,7 @@
       },
       "ack": {
         "title": "Acknowledge unverified citations",
-        "description": "{count, plural, one {# citation was not found.} other {# citations were not found.}} Confirm you have checked them yourself.",
+        "description": "{count, plural, one {# citation is not verified.} other {# citations are not verified.}} Confirm you have checked them yourself.",
         "checkbox": "I have verified these authorities myself",
         "confirm": "Confirm",
         "cancel": "Cancel",
@@ -4717,6 +4803,44 @@
           "ambiguous": "Ambiguous in the record"
         }
       }
+    },
+    "authorityDrawer": {
+      "title": "Authorities",
+      "hint": "Verified against the judgment corpus for the selected block. Nothing is inserted until you choose it.",
+      "noBlock": "Select a paragraph or heading to find authorities for it.",
+      "find": "Find authorities",
+      "findAgain": "Ask again",
+      "loading": "Finding verified authorities",
+      "empty": "No authority found. No passage in the corpus could be verified for this block.",
+      "aiBlocked": "This matter is marked sensitive, so no AI search was made.",
+      "error": "Authorities could not be loaded.",
+      "limit": "The monthly copilot limit is reached.",
+      "retry": "Try again",
+      "denied": "Your role cannot search authorities for this draft.",
+      "offline": "Offline. Authorities load when you are back online.",
+      "untitled": "Untitled judgment",
+      "source": "Judgment",
+      "openSource": "Open judgment",
+      "para": "para {n}",
+      "page": "page {n}",
+      "insert": "Insert",
+      "inserting": "Inserting",
+      "inserted": "Inserted",
+      "saveFirst": "Save your changes before inserting an authority.",
+      "insertConflict": "The draft changed since it was loaded. Reload and try again.",
+      "insertFailed": "This authority could not be inserted."
+    },
+    "copilotInsert": {
+      "insert": "Insert into draft",
+      "draft": "Draft",
+      "after": "After",
+      "confirm": "Insert",
+      "cancel": "Cancel",
+      "inserting": "Inserting",
+      "inserted": "Inserted into the draft.",
+      "openDraft": "Open draft",
+      "conflict": "The draft changed. Reload and try again.",
+      "failed": "This authority could not be inserted."
     }
   },
   "calendar": {
@@ -5055,6 +5179,7 @@
       "submit": "Save key line",
       "saved": "Saved. We will read what you typed.",
       "kept": "Kept as an attachment, unread.",
+      "handedToImport": "Handed to list import. Opening it now.",
       "unrecognisedSender": "Unrecognised sender: review",
       "unrecognisedSenderCopy": "This email came from a sender you have not allowed, so nothing in it was read. Review it, then add the sender to your allow-list if you trust it."
     },
@@ -5355,7 +5480,8 @@
     "categories": {
       "courtBoard": "Court board alerts",
       "statusOrder": "New order alerts",
-      "digestEndOfDay": "Evening court-day summary"
+      "digestEndOfDay": "Evening court-day summary",
+      "onboardingNudge": "Setup reminders"
     },
     "unlink": "Unlink WhatsApp",
     "unlinked": "WhatsApp unlinked. No more messages will be sent.",
@@ -5507,6 +5633,256 @@
       "unpin": "Unpin",
       "pinned": "Pinned",
       "pinHint": "Pinning keeps an authority at the top of this note. It does not add a citation to any draft."
+    },
+    "search": {
+      "metaTitle": "Find authorities",
+      "title": "Find authorities",
+      "intro": "Describe the facts. We search anonymised public judgments for the closest passages and show the filters we understood, so you can change them.",
+      "denied": "You do not have access to research.",
+      "queryLabel": "Describe the facts or the point of law",
+      "queryPlaceholder": "Medical negligence with a post-operative infection and no consent for the surgery",
+      "submit": "Search",
+      "searching": "Searching…",
+      "error": "The search could not be completed. Try again.",
+      "usage": "{used} of {limit, plural, one {# search} other {# searches}} used this month",
+      "usageUnlimited": "{used, plural, one {# search this month} other {# searches this month}}",
+      "filters": {
+        "heading": "Filters",
+        "hint": "Changing a filter searches again with exactly your change. The facts are not re-read.",
+        "none": "No filters. Add one to narrow the search.",
+        "remove": "Remove filter: {label}",
+        "statute": "{statute} s. {section}",
+        "alsoIn": "also {statute} s. {section}",
+        "inForce": "governs offences from the date entered",
+        "level": "Court level: {level}",
+        "outcome": "Outcome: {outcome}",
+        "court": "Court: {court}",
+        "from": "Decided from {date}",
+        "to": "Decided up to {date}",
+        "addHeading": "Add a filter",
+        "choose": "Choose…",
+        "subjectLabel": "Subject area",
+        "statuteLabel": "Statute (for example IPC)",
+        "sectionLabel": "Section",
+        "courtLabel": "Court code (for example MHC)",
+        "levelLabel": "Court level",
+        "outcomeLabel": "Outcome",
+        "fromLabel": "Decided from",
+        "toLabel": "Decided up to",
+        "add": "Add"
+      },
+      "levels": {
+        "supreme_court": "Supreme Court",
+        "high_court": "High Court",
+        "other": "Other courts"
+      },
+      "outcomes": {
+        "allowed": "Allowed",
+        "partly_allowed": "Partly allowed",
+        "dismissed": "Dismissed",
+        "remanded": "Remanded",
+        "disposed": "Disposed of",
+        "unknown": "Not stated"
+      },
+      "roles": {
+        "header": "Header",
+        "facts": "Facts",
+        "issues": "Issues",
+        "arguments": "Arguments",
+        "reasoning": "Reasoning",
+        "decision": "Decision",
+        "other": "Other"
+      },
+      "results": {
+        "heading": "Authorities",
+        "count": "{count, plural, one {# judgment} other {# judgments}}",
+        "empty": "No matching authority found. Remove a filter or describe the facts differently.",
+        "maskedTitle": "Title withheld",
+        "citedBy": "{count, plural, one {Cited by # judgment in the corpus} other {Cited by # judgments in the corpus}}",
+        "notCited": "Not cited by other judgments in the corpus",
+        "page": "p. {page}",
+        "pages": "pp. {from} to {to}",
+        "openPdf": "Open court PDF",
+        "decided": "Decided {date}",
+        "outcome": "Outcome: {outcome}"
+      },
+      "answer": {
+        "button": "Summarise with sources",
+        "working": "Summarising…",
+        "heading": "Summary with sources",
+        "none": "No matching authority found.",
+        "verified": "Quote verified",
+        "unsupported": "Unsupported: the quote was not found in the passage",
+        "failed": "The summary could not be produced. The authorities above are still valid.",
+        "hint": "Every quote is checked against the passage it cites. A claim that fails the check is marked unsupported."
+      },
+      "matter": {
+        "button": "Find authorities",
+        "hint": "Opens a search for this matter's confirmed statutes and issues. Nothing is sent until you press Search.",
+        "failed": "A search could not be prepared for this matter."
+      },
+      "subjects": {
+        "medical_negligence": "Medical negligence",
+        "consumer": "Consumer",
+        "rent_control": "Rent control",
+        "motor_accident_claims": "Motor accident claims",
+        "ndps": "NDPS",
+        "bail": "Bail",
+        "arbitration": "Arbitration",
+        "ibc": "Insolvency (IBC)",
+        "service": "Service matters",
+        "criminal_appeal": "Criminal appeal",
+        "cheque_dishonour": "Cheque dishonour",
+        "land_acquisition": "Land acquisition",
+        "family_matrimonial": "Family and matrimonial",
+        "property_title": "Property title",
+        "tax": "Tax",
+        "labour_industrial": "Labour and industrial",
+        "constitutional_writ": "Constitutional writ",
+        "company": "Company",
+        "intellectual_property": "Intellectual property",
+        "environment": "Environment"
+      }
+    },
+    "copilot": {
+      "metaTitle": "Ask the copilot",
+      "title": "Ask the copilot",
+      "intro": "Ask a question about the judgment corpus. Every claim shows a quote and a pinpoint we checked against the stored text.",
+      "matterIntro": "Ask about this matter. Answers come from its facts, its documents and the judgment corpus, and every claim shows a quote we checked against the stored text.",
+      "denied": "You do not have access to the copilot.",
+      "questionLabel": "Your question",
+      "questionPlaceholder": "Did the surgeon need written consent before the operation?",
+      "submit": "Ask",
+      "asking": "Asking…",
+      "error": "The copilot could not answer. Try again.",
+      "usage": "{used, plural, one {# of {limit} question used this month} other {# of {limit} questions used this month}}",
+      "usageUnlimited": "{used, plural, one {# question this month} other {# questions this month}}",
+      "aiOff": "AI is off for this matter. The copilot does not read it.",
+      "noAuthority": "No authority found.",
+      "claimsTitle": "Verified claims",
+      "unsupportedTitle": "Not verified",
+      "notVerified": "Not verified: the quote was not found in the source.",
+      "record": "Corpus record",
+      "kind": {
+        "fact": "Matter fact",
+        "doc": "Matter document",
+        "seg": "Judgment"
+      },
+      "pinpoint": {
+        "page": "page {page}",
+        "paragraph": "para {paragraph}"
+      },
+      "followUpPlaceholder": "Ask a follow-up question",
+      "composerHint": "Enter to send, Shift+Enter for a new line",
+      "searching": "Searching facts, documents and the corpus…",
+      "searchingCorpus": "Searching the corpus…",
+      "planLimit": "Your plan's copilot limit is reached.",
+      "retry": "Try again",
+      "offline": "You are offline. Questions can be sent again once you reconnect.",
+      "cite": "Source {n}",
+      "thread": {
+        "label": "Conversation with the copilot",
+        "you": "You",
+        "copilot": "Copilot"
+      },
+      "suggestions": {
+        "title": "Start with a question",
+        "description": "Every claim in the answer links to a quote checked against the stored text.",
+        "corpusBail": "What do courts weigh when granting regular bail?",
+        "corpusAnticipatoryBail": "When is anticipatory bail refused?",
+        "corpusWrit": "When will a High Court hear a writ petition despite an alternative remedy?",
+        "matterFacts": "What are the key facts of this matter?",
+        "matterFactsOf": "What are the key facts of {title}?",
+        "nextDate": "What should be ready for the hearing on {date}?",
+        "stage": "What must we show at the {stage} stage?",
+        "matterOrders": "What directions do the orders in this matter give?",
+        "matterAuthority": "Which judgments support our position?"
+      },
+      "sources": {
+        "title": "Sources",
+        "description": "Each source shows the quote we checked and where it is.",
+        "empty": "No verified source for this answer.",
+        "open": "{count, plural, one {View # source} other {View # sources}}",
+        "close": "Close sources",
+        "show": "Show sources",
+        "notVerified": "{count, plural, one {Not verified (#)} other {Not verified (#)}}"
+      },
+      "reason": {
+        "unknown_source": "The source it cited is not one the copilot read.",
+        "quote_not_found": "The quote was not found in the source."
+      },
+      "context": {
+        "label": "Asking about",
+        "stage": "Stage: {stage}",
+        "nextDate": "Next date: {date}"
+      }
+    },
+    "statutes": {
+      "metaTitle": "Statutes",
+      "title": "Statutes",
+      "intro": "Read a section of an Act, its history, its counterpart in the old or new criminal code and the judgments that cite it.",
+      "navLink": "Look up a statute section",
+      "back": "Back to Find authorities",
+      "backToSearch": "Back to statutes",
+      "denied": "You do not have access to statutes.",
+      "queryLabel": "Section number or heading",
+      "queryPlaceholder": "For example 483 or bail",
+      "submit": "Search",
+      "prompt": "Search by a section number or a word from its heading.",
+      "error": "The statutes could not be loaded. Try again.",
+      "empty": "No section matches. Try the section number alone or another word from the heading.",
+      "resultsHeading": "Sections",
+      "resultsCount": "{count, plural, one {# section} other {# sections}}",
+      "hit": "{act} s. {section}",
+      "section": {
+        "metaTitle": "{act} s. {section}",
+        "title": "{act} s. {section}: {heading}",
+        "textHeading": "Text",
+        "inForce": "In force from {from}",
+        "notInForceSince": "Not in force since {date}. The last text in force is shown.",
+        "noText": "No text is stored for this section.",
+        "syntheticLabel": "Synthetic paraphrase, not the bare-act wording",
+        "publicDomainLabel": "Public-domain bare act text"
+      },
+      "history": {
+        "heading": "History",
+        "range": "{from} to {to}",
+        "current": "{from} to date",
+        "amendedBy": "Amended by {act}",
+        "empty": "No version of this section is stored."
+      },
+      "counterpart": {
+        "heading": "Counterpart in the other code",
+        "link": "{act} s. {section}",
+        "none": "No counterpart recorded."
+      },
+      "authorities": {
+        "heading": "Top authorities",
+        "empty": "No judgment in the corpus cites this section yet.",
+        "maskedTitle": "Title withheld",
+        "page": "p. {page}",
+        "decided": "Decided {date}",
+        "openPdf": "Open court PDF at p. {page}"
+      }
+    },
+    "reader": {
+      "metaTitle": "{title}",
+      "untitled": "Judgment",
+      "maskedTitle": "Title withheld",
+      "back": "Back to research",
+      "citation": "Citation",
+      "caseNumbers": "Case numbers",
+      "court": "Court",
+      "decided": "Decided",
+      "bench": "Bench",
+      "anonymised": "Names in this text are anonymised.",
+      "page": "Page {page}",
+      "cited": "Cited paragraph",
+      "downloadPdf": "Download PDF",
+      "noPdf": "The original PDF is not stored.",
+      "notFound": "This judgment is not available",
+      "notFoundHint": "It is not in the corpus, or its anonymised text is not ready yet.",
+      "denied": "You do not have permission to read judgments."
     }
   },
   "settingsResearch": {
@@ -6225,8 +6601,7 @@
     "causeList": {
       "title": "This looks like a cause list",
       "copy": "Printed cause lists are read by list import, not as a diary page.",
-      "action": "Hand to list import",
-      "soon": "List import arrives soon"
+      "action": "Hand to list import"
     },
     "receipt": {
       "title": "Kept as an attachment",
@@ -6883,6 +7258,7 @@
     "offline": {
       "banner": "You're offline. Confirm saves on this device and is applied when you reconnect. It never overwrites a date you confirmed.",
       "queued": "Saved on this device. It will be applied when you are back online.",
+      "queueFailed": "Could not save this on the device, so it is not queued. Stay on this page and try again, or confirm once you are back online.",
       "conflict": {
         "title": "The next date changed while you were offline",
         "server": "On file now",
@@ -7101,7 +7477,20 @@
       "request": "Request access",
       "back": "Back to briefs"
     },
-    "loading": "Loading brief"
+    "loading": "Loading brief",
+    "index": {
+      "title": "Briefs",
+      "description": "Preparation briefs for the listings in the next three court days.",
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "dayAfter": "Day after tomorrow",
+      "noListings": "Nothing listed on this day.",
+      "allEmpty": "No listings in the next three court days.",
+      "allEmptyHint": "Briefs are built per listing. Open the calendar to look further ahead.",
+      "openCalendar": "Open the calendar",
+      "itemLabel": "Item {item}",
+      "hallLabel": "Court {hall}"
+    }
   },
   "continuity": {
     "handover": {

@@ -25,7 +25,10 @@
       "practice": "Practice",
       "settings": "Settings"
     },
-    "enquiries": "Enquiries"
+    "enquiries": "Enquiries",
+    "import": "Import",
+    "research": "Research",
+    "copilot": "Copilot"
   },
   "palette": {
     "title": "Command palette",

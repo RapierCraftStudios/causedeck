@@ -9,7 +9,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { closeTestDb, schema, testAppDb, withWorkspace } from '@causedeck/db/testing';
+import { closeTestDb, schema, testAppDb, withUser, withWorkspace } from '@causedeck/db/testing';
 import { seedTwoTenants, type TwoTenants } from '@causedeck/db/testing/two-tenants';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -95,6 +95,7 @@ const invite = await import('../app/(public)/invite/[token]/actions.ts');
 const welcome = await import('../app/(app)/w/[slug]/welcome/actions.ts');
 const onboarding = await import('../app/(app)/onboarding/actions.ts');
 const account = await import('../app/(app)/account/actions.ts');
+const learnProgress = await import('../app/(app)/account/learn-progress-actions.ts');
 const notifications = await import('../app/(app)/w/[slug]/notifications/actions.ts');
 const preferences = await import('../app/(app)/w/[slug]/settings/notifications/actions.ts');
 const whatsappLink =
@@ -129,10 +130,14 @@ const limitation = await import('../app/(app)/w/[slug]/limitation/actions.ts');
 const feeActions = await import('../app/(app)/w/[slug]/invoices/actions.ts');
 const research = await import('../app/(app)/w/[slug]/matters/[id]/research/actions.ts');
 const researchSettings = await import('../app/(app)/w/[slug]/settings/research/actions.ts');
+const researchSearch = await import('../app/(app)/w/[slug]/research/actions.ts');
+const researchStatutes = await import('../app/(app)/w/[slug]/research/statutes/actions.ts');
+const copilotAsk = await import('../app/(app)/w/[slug]/matters/[id]/copilot/actions.ts');
 const draftStudio = await import('../app/(app)/w/[slug]/drafts/[id]/actions.ts');
 const draftChecks = await import('../app/(app)/w/[slug]/drafts/[id]/checks-actions.ts');
 const draftPrecedents = await import('../app/(app)/w/[slug]/drafts/[id]/precedent-actions.ts');
 const draftFactcheck = await import('../app/(app)/w/[slug]/drafts/[id]/factcheck-actions.ts');
+const draftAuthorities = await import('../app/(app)/w/[slug]/drafts/[id]/authority-actions.ts');
 const hearingOutcome =
   await import('../app/(app)/w/[slug]/hearings/[hearingId]/outcome/actions.ts');
 const briefSheet = await import('../app/(app)/w/[slug]/briefs/[listing-id]/actions.ts');
@@ -187,6 +192,7 @@ const ACTIONS: Record<string, Record<string, unknown>> = {
   verifyTwoFactorAction: account,
   deletePasskeyAction: account,
   revokeSessionAction: account,
+  setLearnModuleDoneAction: learnProgress,
   listNotificationsAction: notifications,
   markNotificationReadAction: notifications,
   markAllNotificationsReadAction: notifications,
@@ -285,7 +291,14 @@ const ACTIONS: Record<string, Record<string, unknown>> = {
   downloadDraftExportAction: draftChecks,
   searchPrecedentsForBlockAction: draftPrecedents,
   proposePrecedentAction: draftPrecedents,
+  proposeAuthoritiesAction: draftAuthorities,
+  insertAuthorityAction: draftAuthorities,
   addTagAction: research,
+  findAuthoritiesAction: research,
+  searchAuthoritiesAction: researchSearch,
+  rerunAuthoritySearchAction: researchSearch,
+  getSectionAction: researchStatutes,
+  askCopilotAction: copilotAsk,
   confirmOutcomeAction: hearingOutcome,
   markPreparedAction: briefSheet,
   generateHandoverAction: continuityActions,
@@ -378,6 +391,8 @@ const ACTIONS: Record<string, Record<string, unknown>> = {
   undoActivityAction: inbox,
   reassignCaptureAction: inbox,
   keepAsAttachmentAction: inbox,
+  pasteTextCaptureAction: inbox,
+  handToListImportAction: inbox,
   assignAppearanceAction: planActions,
   acceptSuggestionAction: planActions,
   acceptAllSuggestionsAction: planActions,
@@ -961,6 +976,8 @@ function inputs(workspaceId: string): Record<string, unknown> {
       matterId: t.a.rows.matter?.matterId,
     },
     keepAsAttachmentAction: { workspaceId, captureId: t.a.rows.capture?.id },
+    pasteTextCaptureAction: { workspaceId, text: 'Cross-tenant probe note' },
+    handToListImportAction: { workspaceId, captureId: t.a.rows.capture?.id },
     typeKeyLineAction: { workspaceId, captureId: t.a.rows.capture?.id, text: 'Probe line' },
     markSentAction: { workspaceId, providerId: 'xt-probe', itemId: 'xt-probe' },
     // Stale-matter attention (#70): ub may not list, snooze, dismiss or lift on A's matters.
@@ -1137,6 +1154,20 @@ function inputs(workspaceId: string): Record<string, unknown> {
       draftVersionId: t.a.rows.draft_version?.id,
       anchorId: 'b.0',
     },
+    // Drafting authorities (#1144): ub may not ask about or insert into A's draft.
+    proposeAuthoritiesAction: {
+      workspaceId,
+      draftId: t.a.rows.draft_version?.draftId,
+      blockId: 'b.0',
+      requestId: XT_ID,
+    },
+    insertAuthorityAction: {
+      workspaceId,
+      draftId: t.a.rows.draft_version?.draftId,
+      versionId: t.a.rows.draft_version?.id,
+      afterBlockId: 'b.0',
+      candidateRef: { judgmentId: XT_ID, quote: 'Cross-tenant probe', para: 1 },
+    },
     // Drafting checks (#828): ub may not check, acknowledge, fix or export A's draft.
     runChecksAction: { workspaceId, draftVersionId: t.a.rows.draft_version?.id },
     acknowledgeUnverifiedAction: {
@@ -1247,6 +1278,35 @@ function inputs(workspaceId: string): Record<string, unknown> {
       matterId: t.a.rows.matter_issue_tag?.matterId,
       tagId: t.a.rows.matter_issue_tag?.id,
     },
+    // Fact-pattern search (#896): ub may not search, re-run or seed a search in A's workspace, and
+    // A's research usage is unchanged.
+    searchAuthoritiesAction: { workspaceId, query: 'surgery without written consent' },
+    // Grounded copilot (#1115): ub may not ask in A's workspace or matter; A's copilot usage is unchanged.
+    askCopilotAction: {
+      workspaceId,
+      matterId: t.a.rows.matter_issue_tag?.matterId,
+      question: 'surgery without written consent',
+    },
+    rerunAuthoritySearchAction: {
+      workspaceId,
+      plan: {
+        query: 'surgery without written consent',
+        factDescription: 'surgery without written consent',
+        keywords: ['surgery'],
+        subjectAreas: [],
+        statutes: [],
+        courts: [],
+        courtLevel: null,
+        dateFrom: null,
+        dateTo: null,
+        outcome: null,
+        offenceDate: null,
+        planner: 'heuristic',
+      },
+    },
+    findAuthoritiesAction: { workspaceId, matterId: t.a.rows.matter_issue_tag?.matterId },
+    // Statute section (#1126): ub may not read a section in A's workspace.
+    getSectionAction: { workspaceId, act: 'bnss', section: '483' },
     // Research notes and provider templates (#80): ub may not write A's notes or A's templates.
     createNoteAction: { workspaceId, matterId: t.a.rows.research_note?.matterId, title: 'x' },
     updateNoteAction: {
@@ -2019,7 +2079,13 @@ describe('cross-tenant server actions', () => {
         tx.select({ id: schema.draftVersion.id }).from(schema.draftVersion),
       );
     const before = await versions();
-    for (const name of ['saveDraftAction', 'restoreDraftVersionAction']) {
+    for (const name of [
+      'saveDraftAction',
+      'restoreDraftVersionAction',
+      // #1144: the authority drawer may neither ask about nor insert into A's draft.
+      'proposeAuthoritiesAction',
+      'insertAuthorityAction',
+    ]) {
       const result = await action(name)(own[name]);
       expect(['NOT_FOUND', 'FORBIDDEN'], name).toContain(code(result));
       expect(result, name).not.toHaveProperty('data');
@@ -2312,6 +2378,39 @@ describe('cross-tenant server actions', () => {
     await action('setLocaleAction')({ locale: 'ta' });
     expect(updateUser).toHaveBeenCalledTimes(1);
     expect(updateUser).toHaveBeenCalledWith(t.ub, { locale: 'ta' });
+  });
+
+  it('setLearnModuleDoneAction (#703) writes only the caller’s own progress and refuses a bad slug', async () => {
+    const db = testAppDb();
+    const rows = (userId: string) =>
+      withUser(db, { userId }, (tx) => tx.select().from(schema.learnProgress));
+    await withUser(db, { userId: t.ua }, (tx) =>
+      tx.insert(schema.learnProgress).values({ userId: t.ua, moduleSlug: 'limitation-basics' }),
+    );
+    const aBefore = await rows(t.ua);
+    expect(aBefore).toHaveLength(1);
+
+    signInAs(t.ub);
+    expect(
+      await action('setLearnModuleDoneAction')({ slug: 'limitation-basics', done: true }),
+    ).toEqual({ ok: true, data: { slug: 'limitation-basics', done: true } });
+    expect(
+      code(await action('setLearnModuleDoneAction')({ slug: 'not-a-module', done: true })),
+    ).toBe('VALIDATION');
+    // B's own row exists; A's row is untouched, and B un-marking leaves it alone.
+    expect((await rows(t.ub)).map((r) => r.moduleSlug)).toEqual(['limitation-basics']);
+    expect(
+      await action('setLearnModuleDoneAction')({ slug: 'limitation-basics', done: false }),
+    ).toMatchObject({ ok: true });
+    expect(await rows(t.ub)).toEqual([]);
+    expect(await rows(t.ua)).toEqual(aBefore);
+
+    // Signed out: no write at all.
+    state.session = null;
+    expect(
+      code(await action('setLearnModuleDoneAction')({ slug: 'using-the-os', done: true })),
+    ).toBe('UNAUTHENTICATED');
+    expect((await rows(t.ua)).map((r) => r.moduleSlug)).toEqual(['limitation-basics']);
   });
 
   it('account actions (#289) never reach ua’s sessions, passkeys or user row', async () => {

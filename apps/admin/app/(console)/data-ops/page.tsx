@@ -9,12 +9,14 @@ import {
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
-import { dataOpsOverview } from '../../../lib/data/index.ts';
+import { bulkImportOverview, dataOpsOverview, ocrQueueOverview } from '../../../lib/data/index.ts';
+import { startBulkImportAction, startHfImportAction } from './actions.ts';
 import { requireStaff } from '../../../lib/staff.ts';
 
 export const metadata: Metadata = { title: 'Data Ops' };
 
 const percent = (v: number | null): string => (v === null ? '-' : `${(v * 100).toFixed(1)}%`);
+const megabytes = (v: number): string => `${(v / 1024 ** 2).toFixed(1)} MB`;
 const dollars = (v: number): string => `$${v.toFixed(4)}`;
 
 function tierMix(w: SourceOpsWindow): string {
@@ -28,7 +30,7 @@ function Bars({
   label,
 }: {
   rows: SourceOpsRow[];
-  pick: 'fetches' | 'costDollars';
+  pick: 'fetches' | 'costDollars' | 'captchaCostDollars';
   label: string;
 }) {
   const peak = Math.max(0, ...rows.flatMap((r) => r.daily.map((d) => d[pick])));
@@ -59,6 +61,8 @@ export default async function DataOpsPage() {
   const staff = await requireStaff('data-ops');
   const rows = await dataOpsOverview(staff);
   const failing = topFailingSources(rows);
+  const imports = await bulkImportOverview(staff);
+  const ocr = await ocrQueueOverview(staff);
   return (
     <section aria-labelledby="page-title" className="grid gap-6">
       <div className="grid gap-1">
@@ -133,6 +137,134 @@ export default async function DataOpsPage() {
         </table>
       </div>
       <div className="grid gap-2">
+        <h2 className="font-medium">Bulk judgment import</h2>
+        <p className="text-ink-muted text-sm">
+          Off by default. Starts the open-data import for a dataset, optionally one court and a year
+          range; the source must be cleared on Sources first. Counts only.
+        </p>
+        <form action={startBulkImportAction} className="flex flex-wrap items-end gap-2 text-sm">
+          <label className="grid gap-1">
+            Dataset
+            <select name="dataset" defaultValue="sc">
+              <option value="sc">Supreme Court</option>
+              <option value="hc">High Courts</option>
+            </select>
+          </label>
+          <label className="grid gap-1">
+            Court (High Courts)
+            <input name="court" maxLength={40} />
+          </label>
+          <label className="grid gap-1">
+            From year
+            <input name="yearFrom" inputMode="numeric" maxLength={4} />
+          </label>
+          <label className="grid gap-1">
+            To year
+            <input name="yearTo" inputMode="numeric" maxLength={4} />
+          </label>
+          <button type="submit" className="underline">
+            Start import
+          </button>
+        </form>
+        <h3 className="font-medium">Hugging Face text import</h3>
+        <p className="text-ink-muted text-sm">
+          Off by default. Imports extracted texts (overthelex/indian-court-decisions, CC-BY-4.0) as
+          judgments waiting for their PDF; the hf-overthelex source must be cleared on Sources
+          first. Repeated and garbled texts are skipped and counted.
+        </p>
+        <form action={startHfImportAction} className="flex flex-wrap items-end gap-2 text-sm">
+          <label className="grid gap-1">
+            Dataset
+            <select name="dataset" defaultValue="hc">
+              <option value="sc">Supreme Court</option>
+              <option value="hc">High Courts</option>
+            </select>
+          </label>
+          <label className="grid gap-1">
+            Court code
+            <input name="court" maxLength={40} placeholder="KAHC" />
+          </label>
+          <label className="grid gap-1">
+            From year
+            <input name="yearFrom" inputMode="numeric" maxLength={4} />
+          </label>
+          <label className="grid gap-1">
+            To year
+            <input name="yearTo" inputMode="numeric" maxLength={4} />
+          </label>
+          <label className="grid gap-1">
+            Row budget
+            <input name="maxRows" inputMode="numeric" maxLength={7} placeholder="5000" />
+          </label>
+          <button type="submit" className="underline">
+            Start HF import
+          </button>
+        </form>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <caption className="sr-only">Bulk import progress</caption>
+            <thead>
+              <tr>
+                <th scope="col">Dataset</th>
+                <th scope="col">Court</th>
+                <th scope="col">Year</th>
+                <th scope="col">Status</th>
+                <th scope="col">Rows added</th>
+                <th scope="col">Duplicates skipped</th>
+                <th scope="col">Failures</th>
+                <th scope="col">Storage used</th>
+              </tr>
+            </thead>
+            <tbody>
+              {imports.map((i, n) => (
+                <tr key={`${i.sourceId}:${i.court ?? ''}:${String(i.year)}:${String(n)}`}>
+                  <th scope="row">{i.dataset}</th>
+                  <td>{i.court ?? '-'}</td>
+                  <td>{i.year === 0 ? '-' : i.year}</td>
+                  <td>{i.status}</td>
+                  <td>{i.rowsAdded}</td>
+                  <td>{i.duplicatesSkipped}</td>
+                  <td>{i.failures}</td>
+                  <td>{megabytes(i.bytesStored)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {imports.length === 0 ? (
+            <p className="text-ink-muted text-sm">No bulk import has run.</p>
+          ) : null}
+        </div>
+        <div className="grid gap-1 text-sm">
+          <h3 className="font-medium">OCR queue</h3>
+          <p>
+            Queue depth: {ocr.depth}. Parked failures: {ocr.parked}.
+          </p>
+          {ocr.failures.length > 0 ? (
+            <table className="w-full text-left text-sm">
+              <caption className="sr-only">Parked OCR failures</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Judgment</th>
+                  <th scope="col">Page</th>
+                  <th scope="col">Attempts</th>
+                  <th scope="col">Last error</th>
+                </tr>
+              </thead>
+              <tbody>
+                {ocr.failures.map((f) => (
+                  <tr key={`${f.judgmentId}:${String(f.pageNo)}`}>
+                    <th scope="row">{f.judgmentId}</th>
+                    <td>{f.pageNo}</td>
+                    <td>{f.attempts}</td>
+                    <td>{f.lastError ?? '-'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : null}
+        </div>
+      </div>
+      <div className="grid gap-2">
         <h2 className="font-medium">Top failing sources (24h)</h2>
         {failing.length === 0 ? (
           <p className="text-ink-muted text-sm">No failing sources.</p>
@@ -153,6 +285,43 @@ export default async function DataOpsPage() {
       <div className="grid gap-2">
         <h2 className="font-medium">Daily cost per source and court (7 days, UTC)</h2>
         <Bars rows={rows} pick="costDollars" label="Daily cost" />
+      </div>
+      <div className="grid gap-2">
+        <h2 className="font-medium">Captcha solving cost per court per day (7 days, UTC)</h2>
+        <p className="text-ink-muted text-sm">
+          Paid solves only, the part of the daily cost spent on the captcha tier. Local solves cost
+          nothing. Bulk solving is off until counsel clears a source.
+        </p>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <caption className="sr-only">Captcha solving cost per court per day</caption>
+            <thead>
+              <tr>
+                <th scope="col">Court</th>
+                {rows[0]?.daily.map((d) => (
+                  <th key={d.day} scope="col">
+                    {d.day}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows
+                .filter((r) => r.daily.some((d) => d.captchaCostDollars > 0))
+                .map((r) => (
+                  <tr key={r.id}>
+                    <th scope="row">{r.id}</th>
+                    {r.daily.map((d) => (
+                      <td key={d.day}>{dollars(d.captchaCostDollars)}</td>
+                    ))}
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+          {rows.every((r) => r.daily.every((d) => d.captchaCostDollars === 0)) ? (
+            <p className="text-ink-muted text-sm">No captcha spend in the last 7 days.</p>
+          ) : null}
+        </div>
       </div>
     </section>
   );

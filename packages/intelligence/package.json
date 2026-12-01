@@ -6,13 +6,16 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./citation-display": "./src/research/types.ts",
     "./synthetic": "./src/synthetic/make-docs.ts"
   },
   "scripts": {
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "eval": "vitest run src/extract/eval.test.ts"
+    "eval": "vitest run src/extract/eval.test.ts",
+    "research-eval": "tsx src/research/eval/cli.ts",
+    "bench:pipeline": "tsx src/bench/cli.ts"
   },
   "devDependencies": {
     "@causedeck/config": "workspace:*",
@@ -24,6 +27,7 @@
     "eslint": "catalog:",
     "pdf-lib": "catalog:",
     "regenerator-runtime": "catalog:",
+    "tsx": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   },
@@ -34,6 +38,8 @@
     "@causedeck/storage": "workspace:*",
     "@causedeck/validators": "workspace:*",
     "drizzle-orm": "catalog:",
+    "hyparquet": "1.31.5",
+    "hyparquet-compressors": "1.1.1",
     "mammoth": "catalog:",
     "mupdf": "catalog:",
     "pdfjs-dist": "catalog:",

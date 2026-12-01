@@ -128,12 +128,115 @@ describe('Data Ops console', () => {
       expect(page).toContain('50.0% / 33.3%');
       expect(page).toContain('90.0% / 90.0%');
       expect(page).toContain('Top failing sources');
+      // Captcha cost per court per day (#1078): the seeded captcha-tier row costs $0.25.
+      expect(page).toContain('Captcha solving cost per court per day');
+      expect(page).toContain('<td>$0.2500</td>');
       const rows = await dataOpsOverview(state.staff as never, active);
       expect(rows[0]?.week.fetches).toBe(3);
       expect(rows[0]?.day.costDollars).toBeCloseTo(0.5);
     });
   });
 
+  it('shows bulk import progress: rows added, duplicates skipped, failures and storage used (#890)', async () => {
+    await withTestDb(async (tx) => {
+      state.tx = tx;
+      await tx.insert(schema.corpusImportCursor).values({
+        sourceId: 'aws-open-data-hc',
+        dataset: 'hc',
+        court: '33_10',
+        year: 2021,
+        archiveKey: 'data/tar/year=2021/court=33_10/pdfs.tar',
+        position: 7,
+        status: 'running',
+        rowsAdded: 5,
+        duplicatesSkipped: 2,
+        failures: 1,
+        bytesStored: 3 * 1024 * 1024,
+      });
+      const page = await html(DataOpsPage());
+      for (const label of [
+        'Bulk judgment import',
+        'Rows added',
+        'Duplicates skipped',
+        'Storage used',
+      ]) {
+        expect(page).toContain(label);
+      }
+      expect(page).toContain('33_10');
+      expect(page).toContain('3.0 MB');
+      expect(page).not.toContain('pdfs.tar');
+    });
+  });
+  it('shows the HF text import form and its cursor rows without the file key (#1171)', async () => {
+    await withTestDb(async (tx) => {
+      state.tx = tx;
+      await tx.insert(schema.corpusImportCursor).values({
+        sourceId: 'hf-overthelex',
+        dataset: 'hf',
+        court: 'KAHC',
+        year: 0,
+        archiveKey: 'high_courts/data/train-00000-of-00009.parquet#court=kahc',
+        position: 120,
+        status: 'running',
+        rowsAdded: 97,
+        duplicatesSkipped: 11,
+        failures: 0,
+        bytesStored: 0,
+      });
+      const page = await html(DataOpsPage());
+      for (const label of [
+        'Hugging Face text import',
+        'name="dataset"',
+        'name="court"',
+        'name="yearFrom"',
+        'name="yearTo"',
+        'name="maxRows"',
+        'Start HF import',
+        'Start import',
+      ]) {
+        expect(page).toContain(label);
+      }
+      expect(page).toMatch(
+        /<th scope="row">hf<\/th><td>KAHC<\/td><td>-<\/td><td>running<\/td><td>97<\/td><td>11<\/td>/,
+      );
+      expect(page).not.toContain('train-00000');
+    });
+  });
+  it('shows the OCR queue depth and parked failures (#1030)', async () => {
+    await withTestDb(async (tx) => {
+      state.tx = tx;
+      const [j] = await tx
+        .insert(schema.judgment)
+        .values({
+          sourceId: 'aws-open-data-sc',
+          court: 'Supreme Court of India',
+          caseNumbers: [],
+          bench: [],
+          sha256: 'a'.repeat(64),
+          provenance: {
+            url: 'https://example.test/x',
+            fetchedAt: '2026-10-01T00:00:00Z',
+            sha256: 'a'.repeat(64),
+            sourceId: 'aws-open-data-sc',
+            sourceVersion: '1',
+            tierUsed: 'http',
+            costDollars: 0,
+          },
+          pageText: [],
+        })
+        .returning({ id: schema.judgment.id });
+      const judgmentId = (j as { id: string }).id;
+      await tx.insert(schema.corpusOcrQueue).values([
+        { judgmentId, pageNo: 1 },
+        { judgmentId, pageNo: 2, attempts: 5, lastError: 'PROVIDER_DOWN', parkedAt: new Date() },
+      ]);
+      const page = await html(DataOpsPage());
+      expect(page).toContain('OCR queue');
+      expect(page).toContain('Queue depth: 1');
+      expect(page).toContain('Parked failures: 1');
+      expect(page).toContain('PROVIDER_DOWN');
+    });
+  });
   it('drills down to recent fetch logs without content', async () => {
     await withTestDb(async (tx) => {
       state.tx = tx;

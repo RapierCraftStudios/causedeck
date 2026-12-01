@@ -18,3 +18,5 @@ Comment-only changes; no behaviour change.
 
 ## Sibling-list check
 The 10 flagged tests do not enumerate docs/engineering files; recorded as not_members in result.json. No test edits.
+
+Rerun note: V1, V2 and `node --test infra/terraform/test/accepted-risks.test.mjs` re-run green. `conformance check` still reports R1/R3/R4 "no test deliverable linked": it reads only the frozen contract, which has no test deliverable or test validate row. The guard test is declared through the add-deliverable amendment in result.json, which the local check does not read.

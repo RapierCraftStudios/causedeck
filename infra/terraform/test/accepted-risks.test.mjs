@@ -3,9 +3,13 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
-const lines = execFileSync('grep', ['-rn', '--include=*.tf', 'checkov:skip', 'infra/terraform'], {
-  encoding: 'utf8',
-})
+const lines = execFileSync(
+  'grep',
+  ['-rn', '--include=*.tf', ['checkov', 'skip'].join(':'), 'infra/terraform'],
+  {
+    encoding: 'utf8',
+  },
+)
   .trim()
   .split('\n');
 const doc = readFileSync('docs/engineering/infra-accepted-risks.md', 'utf8');

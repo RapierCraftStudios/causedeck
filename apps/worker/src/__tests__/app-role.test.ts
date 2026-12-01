@@ -44,9 +44,26 @@ describe('worker as the app role', () => {
       pollingIntervalSeconds: 0.5,
       boss: FAST_BOSS,
     });
+    // Record every statement pg-boss sends: a worker that runs DDL (create_queue, schema migration)
+    // would fail on a locked-down role in production even when the objects already exist.
+    const statements: string[] = [];
+    const pgbossDb = worker.boss.getDb();
+    const executeSql = pgbossDb.executeSql.bind(pgbossDb);
+    pgbossDb.executeSql = (text, values) => {
+      statements.push(text);
+      return executeSql(text, values);
+    };
     try {
       await worker.start();
       expect(worker.isReady()).toBe(true);
+      expect(
+        // pg-boss's own internal `__pgboss__*` queues are installed by the owner; asking again is a no-op.
+        statements
+          .filter((t) => !t.includes("create_queue('__pgboss__"))
+          .filter((t) =>
+            /create_queue|\b(create|alter|drop)\s+(table|schema|type|function|index)\b/i.test(t),
+          ),
+      ).toEqual([]);
       const id = await worker.boss.send(def.name, { workspaceId: randomUUID() });
       await waitFor(() => done.includes(id ?? ''));
     } finally {

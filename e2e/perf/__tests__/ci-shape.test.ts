@@ -54,6 +54,21 @@ describe('e2e CI shape (#1155)', () => {
     expect(Number(pr) * 6).toBeLessThanOrEqual(50);
     expect(Number(push) * 6).toBeLessThanOrEqual(60);
   });
+
+  it('pins ubuntu-24.04 on jobs that install Playwright browsers (#1246)', () => {
+    for (const file of ['e2e.yml', 'perf.yml']) {
+      const text = readFileSync(
+        new URL(`../../../.github/workflows/${file}`, import.meta.url),
+        'utf8',
+      );
+      const jobs = text.split(/^ {2}(?=[a-z][\w-]*:\n)/m).slice(1);
+      const installing = jobs.filter((job) => job.includes('playwright install'));
+      expect(installing.length).toBeGreaterThan(0);
+      for (const job of installing) {
+        expect(job).toMatch(/^ {4}runs-on: ubuntu-24\.04\b/m);
+      }
+    }
+  });
 });
 
 describe('R2: people spec stays unskipped (#1157)', () => {

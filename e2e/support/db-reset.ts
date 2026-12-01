@@ -335,7 +335,35 @@ export async function resetWorkerDb(workerIndex: number): Promise<{ url: string;
       `e2e: database reset took ${String(ms)} ms (budget ${String(RESET_BUDGET_MS)} ms)`,
     );
   }
+  // The reset runs under a live web server whose pools (the app pool and the separate auth pool for
+  // session lookups) still hold sockets to the dropped database; `with (force)` kills them
+  // silently. The viewer test in people.spec.ts leaves auth-pool traffic in flight, and the next
+  // test's first request then reconnects inside the drop/create window and waits out postgres.js
+  // `connect_timeout` (`write CONNECT_TIMEOUT`, #1228). Return only once the clone accepts
+  // app-role connections, so no request starts while the database is still being created.
+  await waitForWorkerDb(name);
   return { url: databaseUrl(name, 'app'), ms };
+}
+
+/** Poll an app-role `select 1` on `name` until it succeeds (bounded; throws the last error). */
+async function waitForWorkerDb(name: string): Promise<void> {
+  const deadline = performance.now() + 15_000;
+  for (;;) {
+    const sql = postgres(databaseUrl(name, 'app'), {
+      max: 1,
+      onnotice: () => undefined,
+      connect_timeout: 5,
+    });
+    try {
+      await sql`select 1`;
+      return;
+    } catch (error) {
+      if (performance.now() > deadline) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    } finally {
+      await sql.end({ timeout: 1 });
+    }
+  }
 }
 
 /** First clone for a worker; same as a reset. */

@@ -21,3 +21,6 @@ The 197 files outside the deliverables (including P4 mock-responders.ts) come fr
 
 ### Duplicate export fix
 Renamed `formatDay` in apps/web/lib/format-day.ts to `formatIsoDay` (it collided with the export in components/courts/roster-table.tsx); updated calendar toolbar, agenda list, briefs page and the lib test.
+
+## i18n follow-up
+Translated courtDay.board.marker.placeholder in kn ("ಐಟಂ ಸಂ.") and ta ("உருப்படி எண்.") in messages and generated catalogs; added draft translation-status entries for research.copilot keys; regenerated messages.d.ts. i18n:check and i18n tests pass.

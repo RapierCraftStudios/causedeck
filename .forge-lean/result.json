@@ -1,6 +1,6 @@
 {
  "status": "fixed",
- "summary": "Branch verified against frozen contract; V1-V6 and G1 green; R5 delivered via reader link. Renamed lib formatDay to formatIsoDay to remove duplicate export.",
+ "summary": "Branch verified against frozen contract; V1-V6 and G1 green; R5 delivered via reader link. Renamed lib formatDay to formatIsoDay to remove duplicate export. Translated court-day marker placeholder (kn, ta) and tracked copilot i18n status keys.",
  "requirements": [
   {
    "id": "R1",

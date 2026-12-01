@@ -21,3 +21,5 @@ The 10 flagged tests do not enumerate docs/engineering files; infra-accepted-ris
 
 ### Sibling-list check
 The 10 flagged tests do not reference docs/engineering; recorded as not_members in result.json. No test edits.
+
+- Conformance limitation: `conformance check` reports R1/R5 as "no test deliverable linked" because frozen contract D6 links only R3/R4. The guard test (infra/terraform/test/accepted-risks.test.mjs) also covers the tflint-ignore register (R5) and per-skip review (R1); V1 runs it green. Contract not editable by this lane; amendment add-deliverable already recorded.

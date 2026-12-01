@@ -21,6 +21,8 @@ import { policyFor, SourceNotCleared } from '../../sources/index.ts';
 import type { JobContext } from '../context.ts';
 import { defineJob } from '../define.ts';
 
+import { queueCorpusDrain, type CorpusDrainJob } from './corpus-segment.ts';
+
 /** The registry source of each dataset. */
 export const CORPUS_BULK_SOURCES = {
   sc: 'aws-open-data-sc',
@@ -67,6 +69,8 @@ export interface CorpusBulkImportDeps {
   /** Opens the dataset bucket for a source base URL; defaults to anonymous HTTPS reads. */
   openSource?: (baseUrl: string) => BulkObjectSource;
   blobs?: CorpusBlobStore | null;
+  /** Queues the redact (then segment) drain after each committed batch; defaults to the pg-boss producer. */
+  enqueue?: (name: CorpusDrainJob) => Promise<unknown>;
 }
 
 let configuredBlobs: CorpusBlobStore | null | undefined;
@@ -120,6 +124,12 @@ export async function runCorpusBulkImport(
       db,
       objects: (deps.openSource ?? createS3HttpSource)(baseUrl),
       blobs: deps.blobs === undefined ? (configuredBlobs ?? defaultBlobs()) : deps.blobs,
+      // Progress, per-entry failures and the final report; a thrown error is logged, then fails the job.
+      log: ctx.log,
+      // New judgments become searchable once segmented: start the drain after each committed batch
+      // (#1197). A queue failure is a warn; the import goes on and the segment schedule catches up.
+      afterBatch: ({ inserted }) =>
+        queueCorpusDrain(ctx, 'system.corpus.redact', deps.enqueue, { sourceId, inserted }),
     },
     {
       dataset: payload.dataset,
@@ -136,6 +146,11 @@ export async function runCorpusBulkImport(
     ctx.signal,
   );
   ctx.log.info({ sourceId, ...report }, 'corpus.bulk_import done');
+  // A budget or abort stop is the designed resume point: a warn, not a failed (and retried) job.
+  if (report.budgetReached || ctx.signal?.aborted === true) {
+    const reason = ctx.signal?.aborted === true ? 'aborted' : 'budget';
+    ctx.log.warn({ sourceId, reason, ...report }, 'corpus.bulk_import stopped');
+  }
   return { ...report, skipped: false };
 }
 

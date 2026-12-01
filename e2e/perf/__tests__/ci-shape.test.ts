@@ -56,7 +56,7 @@ describe('e2e CI shape (#1155)', () => {
   });
 });
 
-describe('people spec stays unskipped (#1157)', () => {
+describe('R2: people spec stays unskipped (#1157)', () => {
   it('has no test.skip or test.fixme, and waits for the streamed segment after each direct goto', () => {
     const spec = readFileSync(
       new URL('../../tests/people/people.spec.ts', import.meta.url),

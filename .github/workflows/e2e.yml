@@ -159,7 +159,7 @@ jobs:
     # Report-only (D-045): nightly, manual dispatch, or a PR labelled full-ci. Not a ship gate.
     if: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.update_snapshots) || (contains(github.event.pull_request.labels.*.name, 'full-ci') && github.event.label.name == 'full-ci') || (contains(github.event.pull_request.labels.*.name, 'full-ci') && github.event.action != 'labeled') }}
     continue-on-error: true
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # Playwright chromium does not support ubuntu-latest (26.04) yet
     timeout-minutes: 30
     env:
       # A real production build (the dev sign-in provider is compiled out) against the Compose

@@ -9,9 +9,9 @@ import { z } from 'zod';
 import { createWorker, DB_CLOSE_TIMEOUT_SEC, handleShutdownSignals } from '../../worker.ts';
 
 // eslint-disable-next-line no-process-env -- test child process configured by its parent test.
-const { OWNER_URL, APP_URL, QUEUE, JOB_MS, STOP_TIMEOUT_MS } = process.env;
-if (OWNER_URL === undefined || APP_URL === undefined || QUEUE === undefined) {
-  throw new Error('OWNER_URL, APP_URL and QUEUE are required');
+const { APP_URL, QUEUE, JOB_MS, STOP_TIMEOUT_MS } = process.env;
+if (APP_URL === undefined || QUEUE === undefined) {
+  throw new Error('APP_URL and QUEUE are required');
 }
 
 const say = (line: string) => process.stdout.write(`${line}\n`);
@@ -28,7 +28,7 @@ const slow = defineJob({
   },
 });
 const worker = createWorker({
-  connectionString: OWNER_URL,
+  connectionString: APP_URL,
   db,
   logger,
   registry: { definitions: [slow] },

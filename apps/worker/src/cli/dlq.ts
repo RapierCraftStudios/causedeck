@@ -14,6 +14,8 @@ import {
 import { CONTENT_KEYS, contentPlaceholder, redactDeep } from '@causedeck/observability';
 import { PgBoss, type JobWithMetadata } from 'pg-boss';
 
+import { pgConnectionString } from '../pg-url.ts';
+
 export class UsageError extends Error {
   override name = 'UsageError';
 }
@@ -200,13 +202,8 @@ async function main(argv: readonly string[]): Promise<number> {
     console.error(error.message);
     return 2;
   }
-  const ownerUrl = serverEnv().DATABASE_URL_OWNER;
-  if (ownerUrl === undefined) {
-    console.error('DATABASE_URL_OWNER is not set: the DLQ CLI runs as the pgboss schema owner.');
-    return 2;
-  }
   const boss = new PgBoss({
-    connectionString: ownerUrl.reveal(),
+    connectionString: pgConnectionString(serverEnv().DATABASE_URL.reveal()),
     schema: PGBOSS_SCHEMA,
     application_name: 'causedeck-dlq-cli',
     migrate: false,

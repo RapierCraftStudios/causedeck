@@ -1140,5 +1140,27 @@
    "path": "packages/validators/src/citation.ts",
    "why": "Arrives via the merge of origin/staging into this lane (32f7e377); lane base milestone/legal-copilot-v1 is behind staging, and the file is identical to origin/staging (not edited by #1192)."
   }
+ ],
+ "not_members": [
+  {
+   "symbol": "MarkdownAnswer",
+   "test": "apps/web/__tests__/enquiry-stories.test.ts",
+   "why": "only enumerates enquiries/_components stories (EnquiryList states); copilot-panel stories are a different component"
+  },
+  {
+   "symbol": "MarkdownAnswer",
+   "test": "e2e/tests/shell/page-states.spec.ts",
+   "why": "iterates PLACEHOLDER_ROUTES shell pages; copilot panel stories are not placeholder routes"
+  },
+  {
+   "symbol": "Weak",
+   "test": "apps/web/__tests__/enquiry-stories.test.ts",
+   "why": "only enumerates enquiries/_components stories (EnquiryList states); copilot-panel stories are a different component"
+  },
+  {
+   "symbol": "Weak",
+   "test": "e2e/tests/shell/page-states.spec.ts",
+   "why": "iterates PLACEHOLDER_ROUTES shell pages; copilot panel stories are not placeholder routes"
+  }
  ]
 }

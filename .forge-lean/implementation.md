@@ -24,3 +24,6 @@ Renamed `formatDay` in apps/web/lib/format-day.ts to `formatIsoDay` (it collided
 
 ## i18n follow-up
 Translated courtDay.board.marker.placeholder in kn ("ಐಟಂ ಸಂ.") and ta ("உருப்படி எண்.") in messages and generated catalogs; added draft translation-status entries for research.copilot keys; regenerated messages.d.ts. i18n:check and i18n tests pass.
+
+### Story sibling lists
+MarkdownAnswer and Weak (copilot-panel.stories.tsx) are not members of enquiry-stories.test.ts or page-states.spec.ts lists; recorded in result.json not_members.

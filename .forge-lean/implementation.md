@@ -23,3 +23,6 @@ The reported failure (`turbo: command not found`, exit 127) is a host tooling ga
 
 ### Merge re-check (2026-12-01)
 `turbo` is not on PATH here, so the scoped typecheck was run directly: `tsc --noEmit` in packages/core exits 0 on the merged tree. G1 passes again (4 files, 32 tests) and eslint on the two specs is clean. No code change was needed.
+
+### Re-check 2
+`turbo` still missing (exit 127, host tooling). Direct `tsc --noEmit` in packages/core: no errors; G1 32/32 pass; eslint clean. No code change.

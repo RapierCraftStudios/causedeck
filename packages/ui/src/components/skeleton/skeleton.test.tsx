@@ -44,4 +44,12 @@ describe('Skeleton', () => {
       /prefers-reduced-motion: reduce\)\s*\{\s*\.cd-skeleton\s*\{\s*animation: none/,
     );
   });
+
+  it('stays visible as a static --line block under reduced motion (#1257)', () => {
+    const reduced = /prefers-reduced-motion: reduce\)\s*\{\s*\.cd-skeleton\s*\{([^}]*)\}/.exec(
+      css,
+    )?.[1];
+    expect(reduced).toMatch(/background-image: none/);
+    expect(reduced).toMatch(/background-color: var\(--line\)/);
+  });
 });

@@ -2900,7 +2900,7 @@
       },
       "marker": {
         "label": "Court is at item",
-        "placeholder": "Item no.",
+        "placeholder": "ಐಟಂ ಸಂ.",
         "set": "Set",
         "clear": "Clear",
         "invalid": "Enter an item number.",

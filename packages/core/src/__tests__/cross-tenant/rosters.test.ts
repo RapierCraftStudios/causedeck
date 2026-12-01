@@ -177,6 +177,26 @@ const CASES: Record<string, Case> = {
       f.aRoster.roster.id,
     );
   },
+  resolveHallsForJudge: async (f) => {
+    const [aBench] = await inWorkspace(f.tx, f.a.id, (s) =>
+      s
+        .select({ judges: schema.bench.judges })
+        .from(schema.bench)
+        .where(eq(schema.bench.id, f.aBenchId)),
+    );
+    const judge = aBench?.judges[0] ?? 'Justice Nobody (fictional)';
+    const input = { forumId: f.aForumId, on: ON, judge };
+    await expect(f.asB((s) => core.resolveHallsForJudge(s, f.a.id, input))).rejects.toBeInstanceOf(
+      TenancyError,
+    );
+    expect(await f.asB((s) => core.resolveHallsForJudge(s, f.b.id, input))).toEqual([]);
+    expect(await core.resolveHallsForJudge(f.tx, f.b.id, input)).toEqual([]);
+    // A's own call still sees its hall.
+    if (aBench !== undefined && aBench.judges.length > 0) {
+      const own = await core.resolveHallsForJudge(f.tx, f.a.id, input);
+      expect(own.map((h) => h.rosterId)).toEqual(own.map(() => f.aRoster.roster.id));
+    }
+  },
   listRosters: async (f) => {
     await expect(f.asB((s) => core.listRosters(s, f.a.id))).rejects.toBeInstanceOf(TenancyError);
     const own = await f.asB((s) => core.listRosters(s, f.b.id));

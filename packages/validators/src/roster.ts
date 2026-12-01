@@ -185,6 +185,15 @@ export const ConfirmRosterImportInputSchema = z
 /** The forum's active roster on a day (#387). */
 export const GetRosterAtInputSchema = z.strictObject({ forumId: uuid, on: day });
 
+/** The halls whose bench includes a judge on a day, optionally checked against a case (#637). */
+export const ResolveHallsForJudgeInputSchema = z.strictObject({
+  forumId: uuid,
+  on: day,
+  judge: text,
+  caseTypeCode: text.exactOptional(),
+  year: z.number().int().exactOptional(),
+});
+
 /** The bench sitting in a hall on a day, by hall id or hall number (#387). */
 export const ResolveBenchForHallInputSchema = z
   .strictObject({
@@ -235,6 +244,7 @@ export type ConfirmedRosterEntry = z.input<typeof ConfirmedRosterEntrySchema>;
 export type ConfirmRosterImportInput = z.input<typeof ConfirmRosterImportInputSchema>;
 export type GetRosterAtInput = z.input<typeof GetRosterAtInputSchema>;
 export type ResolveBenchForHallInput = z.input<typeof ResolveBenchForHallInputSchema>;
+export type ResolveHallsForJudgeInput = z.input<typeof ResolveHallsForJudgeInputSchema>;
 export type ListRostersInput = z.input<typeof ListRostersInputSchema>;
 export type SupersedeRosterInput = z.input<typeof SupersedeRosterInputSchema>;
 export type DetectBenchChangesInput = z.input<typeof DetectBenchChangesInputSchema>;

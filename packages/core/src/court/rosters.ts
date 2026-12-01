@@ -25,19 +25,36 @@ import {
   GetRosterAtInputSchema,
   ListRostersInputSchema,
   ResolveBenchForHallInputSchema,
+  ResolveHallsForJudgeInputSchema,
   SupersedeRosterInputSchema,
   type ConfirmRosterImportInput,
   type GetRosterAtInput,
   type ListRostersInput,
   type ResolveBenchForHallInput,
+  type ResolveHallsForJudgeInput,
   type SupersedeRosterInput,
 } from '@causedeck/validators/roster';
-import { and, asc, desc, eq, gt, inArray, isNull, lte, max, or, sql, type SQL } from 'drizzle-orm';
+import {
+  and,
+  arrayContains,
+  asc,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNull,
+  lte,
+  max,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import type { z } from 'zod';
 
 import { conflict, forbidden, invalid, notFound } from '../shared/errors.ts';
 import { getRoleSettings, memberRole, toPolicySettings } from '../workspaces/index.ts';
 
+import { portfolioRuleMatches } from './bench-change.ts';
 import type { ForumActor } from './forums.ts';
 import { normaliseJudgeName } from './roster-import.ts';
 
@@ -447,6 +464,66 @@ export async function resolveBenchForHall(
   return withWorkspace(db, { workspaceId }, async (tx) => {
     const [row] = await benchForHallStatement(tx, workspaceId, data);
     return row ?? null;
+  });
+}
+
+/** A hall whose bench in the roster in force includes the judge (#637). */
+export interface JudgeHall {
+  rosterId: string;
+  entryId: string;
+  benchId: string;
+  hallId: string | null;
+  hallNo: string;
+  portfolioText: string | null;
+  /** Whether the hall's portfolio rule covers the given case; null when no case was given. */
+  matchesCase: boolean | null;
+}
+
+/**
+ * The halls of the forum, on `on`, whose bench includes `judge` (matched on the normalised name),
+ * from the roster in force that day. Internal roster mapping only (D-053; PX-9, ME-6): a lookup
+ * for one named judge, never a ranking, tally or per-judge statistic. With `caseTypeCode` each
+ * hall says whether its portfolio rule covers that case type (and `year`).
+ */
+export async function resolveHallsForJudge(
+  db: Queryable,
+  workspaceId: string,
+  input: ResolveHallsForJudgeInput,
+): Promise<JudgeHall[]> {
+  const data = parse(ResolveHallsForJudgeInputSchema, input);
+  const name = normaliseJudgeName(data.judge).name;
+  if (name === '') throw invalid('The judge is blank');
+  return withWorkspace(db, { workspaceId }, async (tx) => {
+    const [roster] = await rosterAtStatement(tx, workspaceId, data);
+    if (roster === undefined) return [];
+    const rows = await tx
+      .select({
+        rosterId: benchRosterEntry.rosterId,
+        entryId: benchRosterEntry.id,
+        benchId: benchRosterEntry.benchId,
+        hallId: benchRosterEntry.hallId,
+        hallNo: benchRosterEntry.hallNo,
+        portfolioText: benchRosterEntry.portfolioText,
+        portfolioRule: benchRosterEntry.portfolioRule,
+      })
+      .from(benchRosterEntry)
+      .innerJoin(bench, eq(bench.id, benchRosterEntry.benchId))
+      .where(
+        and(
+          eq(benchRosterEntry.workspaceId, workspaceId),
+          eq(benchRosterEntry.rosterId, roster.id),
+          arrayContains(bench.judges, [name]),
+        ),
+      )
+      .orderBy(asc(benchRosterEntry.hallNo), asc(benchRosterEntry.id));
+    const { caseTypeCode } = data;
+    return rows.map(({ portfolioRule, ...hall }) => ({
+      ...hall,
+      matchesCase:
+        caseTypeCode === undefined
+          ? null
+          : portfolioRuleMatches(portfolioRule, { caseTypeCode, year: data.year ?? null }),
+    }));
   });
 }
 

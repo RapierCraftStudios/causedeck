@@ -630,6 +630,7 @@ export const SERVICE_TESTS: Readonly<Record<string, ServiceEntry>> = {
   supersede: rosterDenies,
   getRosterAt: rosterSelfScoped,
   resolveBenchForHall: rosterSelfScoped,
+  resolveHallsForJudge: rosterSelfScoped,
   listRosters: rosterSelfScoped,
   // court: bench-change alerts (#389)
   detectBenchChanges: rosterDenies,

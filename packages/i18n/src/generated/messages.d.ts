@@ -2901,6 +2901,7 @@ export type Messages = {
       };
       marker: {
         label: string;
+        placeholder: string;
         set: string;
         clear: string;
         invalid: string;
@@ -5772,6 +5773,50 @@ export type Messages = {
         page: string;
         paragraph: string;
       };
+      followUpPlaceholder: string;
+      composerHint: string;
+      searching: string;
+      searchingCorpus: string;
+      planLimit: string;
+      retry: string;
+      offline: string;
+      cite: string;
+      thread: {
+        label: string;
+        you: string;
+        copilot: string;
+      };
+      suggestions: {
+        title: string;
+        description: string;
+        corpusBail: string;
+        corpusAnticipatoryBail: string;
+        corpusWrit: string;
+        matterFacts: string;
+        matterFactsOf: string;
+        nextDate: string;
+        stage: string;
+        matterOrders: string;
+        matterAuthority: string;
+      };
+      sources: {
+        title: string;
+        description: string;
+        empty: string;
+        open: string;
+        close: string;
+        show: string;
+        notVerified: string;
+      };
+      reason: {
+        unknown_source: string;
+        quote_not_found: string;
+      };
+      context: {
+        label: string;
+        stage: string;
+        nextDate: string;
+      };
     };
     statutes: {
       metaTitle: string;
@@ -5820,6 +5865,25 @@ export type Messages = {
         decided: string;
         openPdf: string;
       };
+    };
+    reader: {
+      metaTitle: string;
+      untitled: string;
+      maskedTitle: string;
+      back: string;
+      citation: string;
+      caseNumbers: string;
+      court: string;
+      decided: string;
+      bench: string;
+      anonymised: string;
+      page: string;
+      cited: string;
+      downloadPdf: string;
+      noPdf: string;
+      notFound: string;
+      notFoundHint: string;
+      denied: string;
     };
   };
   settingsResearch: {

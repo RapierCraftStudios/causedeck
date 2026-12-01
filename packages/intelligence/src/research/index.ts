@@ -10,6 +10,21 @@ export {
   type ResearchAnswer,
 } from './answer.ts';
 export {
+  answerMatterQuestion,
+  createGatewayMatterAnswerResolver,
+  createExtractiveMatterAnswerResolver,
+  pinpointOf,
+  sourceKind,
+  type CopilotSource,
+  type MatterAnswer,
+  type MatterAnswerInput,
+  type MatterAnswerResolver,
+  type Pinpoint,
+  type SourceKind,
+  type UnsupportedClaim,
+  type VerifiedClaim,
+} from './answer-sources.ts';
+export {
   candidateBoost,
   CITED_BY_WEIGHT,
   COURT_LEVEL_BOOST,
@@ -40,6 +55,7 @@ export {
 export {
   ARM_LIMIT,
   drizzleRetriever,
+  lexicalQueryText,
   planFilters,
   type DrizzleRetrieverOptions,
 } from './retrieve.ts';
@@ -51,6 +67,7 @@ export {
   type SearchOptions,
   type SearchResult,
 } from './search.ts';
+export { citableReference, courtLabel } from './types.ts';
 export type {
   CourtLevel,
   FusedCandidate,

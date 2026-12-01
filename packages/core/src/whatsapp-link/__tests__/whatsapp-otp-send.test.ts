@@ -21,7 +21,9 @@ const NUMBER = '+919812345678';
 // Used by no other test, so the per-number rate_limit key is never shared with a real-clock writer.
 const LIMIT_NUMBER = '+919811071107';
 const CODE = '424242';
-const T0 = new Date('2026-11-01T10:00:00Z');
+// Ahead of the wall clock: the two-tenant seed stamps its challenge rows with the database clock,
+// and a fixed past T0 would count them as future sends inside the per-number window.
+const T0 = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -121,7 +123,7 @@ describe('whatsapp link code delivery (#711)', () => {
 
   it('a pending challenge stamped after the injected clock trips the cooldown until it is cleared', () =>
     setup(async ({ deps, other, tx, mock }) => {
-      // What the seeder leaves behind: a pending challenge stamped by the real clock, i.e. later than T0.
+      // A pending challenge stamped later than the injected clock (as a seeder row would be if T0 were in the past).
       await inWorkspace(tx, other.workspaceId, (s) =>
         s.insert(schema.whatsappOtpChallenge).values({
           workspaceId: other.workspaceId,
@@ -142,7 +144,7 @@ describe('whatsapp link code delivery (#711)', () => {
       expect(mock.outbox).toHaveLength(1);
     }));
 
-  it('a per-number counter written on the real clock blocks only that number, not LIMIT_NUMBER', () =>
+  it('a per-number counter written on a later clock blocks only that number, not LIMIT_NUMBER', () =>
     setup(async ({ deps, actor, other, tx, mock, advance }) => {
       expect(LIMIT_NUMBER).not.toBe(NUMBER);
       await requestWhatsAppOtp({ ...deps, now: () => new Date() }, actor, {
@@ -155,10 +157,13 @@ describe('whatsapp link code delivery (#711)', () => {
       expect(keys).toHaveLength(1);
       await tx
         .update(schema.rateLimit)
-        .set({ count: WHATSAPP_OTP_NUMBER_LIMIT.max, lastRequest: Date.now() })
+        .set({
+          count: WHATSAPP_OTP_NUMBER_LIMIT.max,
+          lastRequest: T0.getTime() + 24 * 60 * 60 * 1000,
+        })
         .where(eq(schema.rateLimit.key, keys[0] ?? ''));
       advance(WHATSAPP_OTP_RESEND_COOLDOWN_MS);
-      // The real-clock window never expires under the injected clock, so the shared key is exhausted.
+      // A window opened by a later clock is not expired under this spec's clock, so the shared key is exhausted.
       expect(
         code(await fails(requestWhatsAppOtp(deps, other, { e164: NUMBER, consent: true }))),
       ).toBe('RATE_LIMITED');

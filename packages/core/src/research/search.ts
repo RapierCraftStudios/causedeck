@@ -13,16 +13,27 @@
 // - Audit: one `research.searched` event per search with the hash of the query, the hash of the plan
 //   and the ids of the retrieval set; the query text and the passages are never written to it. The plan
 //   call itself leaves its `corpus_ocr_call` row.
+// - Preview plan provider (#1165): when the preview-only `chatgpt-plan` provider is configured and the
+//   actor's workspace is a demo workspace (`is_demo` and a demo slug), the planner and the answer model
+//   run on it (a platform gateway carrying only that provider, #1182). A plan failure (usage limit
+//   included) falls back to the rules' plan for the planner, and leaves `answer` null and `answerFailed`
+//   true for the answer: nothing is invented.
+// - Lexical-only (#1182): while the active embedder is the mock (hashed) one, the vector arm is skipped
+//   and the lexical arm is fused alone; the counts say `lexical-only`.
 // - Redaction (D-053): results carry `judgment_segment.text` only; titles are the stored masked form.
+// - Pinpoints (#1174): each segment says whether its pages are `verified` (every page is in the
+//   redacted text from the PDF text layer or OCR) or `page_pending` (a page is missing or came from a
+//   plain-text import, so the page number is not yet confirmed). Only page numbers and sources are read.
 import { createHash, randomUUID } from 'node:crypto';
 
 import {
   createEmbedGateway,
-  createMockEmbedProvider,
   createMockRerankProvider,
   createRerankGateway,
+  MOCK_EMBED_MODEL,
   type AiGateway,
   type EmbedGateway,
+  type Provider,
   type RerankGateway,
 } from '@causedeck/ai';
 import { isRole } from '@causedeck/auth';
@@ -42,8 +53,16 @@ import {
   type SearchResult,
   type StatuteChip,
 } from '@causedeck/intelligence';
+import { sql } from 'drizzle-orm';
 
-import { createPlatformAiGateway, PLATFORM_AI_SCOPE } from '../ai/index.ts';
+import {
+  createPlatformAiGateway,
+  embedProviderFromEnv,
+  isPreviewPlanWorkspace,
+  PLATFORM_AI_SCOPE,
+  previewPlanProviderFromEnv,
+} from '../ai/index.ts';
+import { isDemoWorkspace } from '../shared/demo-guard.ts';
 import { record } from '../audit/index.ts';
 import { getWorkspaceEntitlements } from '../billing/index.ts';
 import { forbidden, invalid, rateLimited } from '../shared/errors.ts';
@@ -76,6 +95,11 @@ export interface ResearchSearchDeps {
   plan?: PlanResolver;
   answer?: AnswerResolver;
   now?: () => Date;
+  /**
+   * The preview-only `chatgpt-plan` provider (#1165); defaults to `previewPlanProviderFromEnv()`,
+   * read only for a demo workspace.
+   */
+  previewPlanProvider?: Provider | null;
 }
 
 export interface ResearchSearchInput {
@@ -107,22 +131,52 @@ export interface AuthoritySearchResult extends SearchResult {
 
 const sha256 = (text: string): string => createHash('sha256').update(text, 'utf8').digest('hex');
 
-/** The deterministic mock embedder and reranker, like `system.corpus.embed` until a real model is configured. */
-function wire(db: Queryable, deps: ResearchSearchDeps) {
-  const embed = deps.embed ?? createEmbedGateway({ providers: [createMockEmbedProvider()] });
+/**
+ * The preview plan provider for `actor`'s answers (#1165), or null: only for a demo workspace with a
+ * demo slug while the provider is configured, and never when a gateway or answer is injected.
+ */
+async function previewPlanFor(
+  db: Queryable,
+  actor: ResearchSearchActor,
+  deps: ResearchSearchDeps,
+): Promise<Provider | null> {
+  if (deps.gateway !== undefined || deps.answer !== undefined) return null;
+  const demo = await withWorkspace(db, { workspaceId: actor.workspaceId }, (tx) =>
+    isDemoWorkspace(tx, actor.workspaceId),
+  );
+  if (!demo) return null;
+  const plan =
+    deps.previewPlanProvider === undefined ? previewPlanProviderFromEnv() : deps.previewPlanProvider;
+  if (plan === null) return null;
+  return (await isPreviewPlanWorkspace(db, actor.workspaceId)) ? plan : null;
+}
+
+/**
+ * The configured embedder (`embedProviderFromEnv`, #1198: bge-m3 when set, else the mock), the same one
+ * `system.corpus.embed` writes vectors with, and the deterministic mock reranker.
+ */
+function wire(db: Queryable, deps: ResearchSearchDeps, previewPlan: Provider | null = null) {
+  const embed = deps.embed ?? createEmbedGateway({ providers: [embedProviderFromEnv()] });
   const rerank = deps.rerank ?? createRerankGateway({ providers: [createMockRerankProvider()] });
-  const gateway = deps.gateway ?? createPlatformAiGateway(db);
+  // The preview plan provider (#1165) runs both the planner and the answer for a preview demo workspace.
+  const gateway =
+    previewPlan === null
+      ? (deps.gateway ?? createPlatformAiGateway(db))
+      : createPlatformAiGateway(db, { providers: [previewPlan], previewPlanProvider: true });
   const scope = { workspaceId: PLATFORM_AI_SCOPE };
+  const active = embed.active();
   return {
-    retriever: drizzleRetriever(db, { embeddingModel: embed.active().modelVersion }),
+    retriever: drizzleRetriever(db, { embeddingModel: active.modelVersion }),
     embed,
     rerank,
     plan: deps.plan ?? createGatewayPlanResolver({ gateway, scope }),
     answer: deps.answer ?? createGatewayAnswerResolver({ gateway, scope }),
+    // Mock (hashed) vectors are noise: search the lexical arm alone (#1182).
+    lexicalOnly: active.model === MOCK_EMBED_MODEL,
   };
 }
 
-async function asMember<T>(
+export async function asMember<T>(
   db: Queryable,
   actor: ResearchSearchActor,
   fn: () => Promise<T>,
@@ -155,6 +209,57 @@ async function usageOf(ctx: UsageContext): Promise<ResearchUsage> {
   return { used, limit: RESEARCH_SEARCH_CAPS[entitlements.planId] ?? null };
 }
 
+interface PageSourceRow {
+  judgmentId: string;
+  pageNo: number | string;
+  source: string | null;
+}
+
+/**
+ * Marks each segment of `result` `verified` or `page_pending` from the page entries of the judgment's
+ * `redacted_text` (#1174). Reads page numbers and sources only, never page text. A `redacted_text`
+ * that is not an array of page objects (null, a legacy scalar) yields `page_pending`, never an error
+ * that would fail the whole search (and the copilot that runs it).
+ */
+async function withPinpoints<R extends SearchResult>(db: Queryable, result: R): Promise<R> {
+  const ids = [...new Set(result.hits.map((h) => h.judgmentId))].filter(isUuid);
+  if (ids.length === 0) return result;
+  // nosemgrep: infra.security.semgrep.causedeck.raw-sql-bypasses-with-workspace -- judgment is a global corpus table (no workspace_id, no RLS); only page numbers and sources are read
+  const rows = await db.execute(sql`
+    select j.id as "judgmentId", p->>'pageNo' as "pageNo", p->>'source' as source
+    from judgment j
+    cross join lateral jsonb_array_elements(
+      case when jsonb_typeof(j.redacted_text) = 'array' then j.redacted_text else '[]'::jsonb end
+    ) p
+    where jsonb_typeof(p) = 'object' and j.id in (${sql.join(
+      ids.map((id) => sql`${id}::uuid`),
+      sql`, `,
+    )})`);
+  const verifiedPages = new Map<string, Set<number>>();
+  for (const row of Array.from(rows as unknown as PageSourceRow[])) {
+    if (row.source === 'text') continue;
+    const pages = verifiedPages.get(row.judgmentId) ?? new Set<number>();
+    pages.add(Number(row.pageNo));
+    verifiedPages.set(row.judgmentId, pages);
+  }
+  return {
+    ...result,
+    hits: result.hits.map((hit) => {
+      const pages = verifiedPages.get(hit.judgmentId);
+      return {
+        ...hit,
+        segments: hit.segments.map((segment) => {
+          let verified = pages !== undefined && segment.pageFrom <= segment.pageTo;
+          for (let page = segment.pageFrom; verified && page <= segment.pageTo; page += 1) {
+            verified = pages?.has(page) === true;
+          }
+          return { ...segment, pinpoint: verified ? ('verified' as const) : ('page_pending' as const) };
+        }),
+      };
+    }),
+  };
+}
+
 const compact = (ids: readonly string[]): string => ids.join(',');
 
 async function audit(
@@ -185,6 +290,7 @@ async function audit(
           lexical: result.counts.lexical,
           vector: result.counts.vector,
           reranked: result.counts.reranked,
+          retrieval_mode: result.counts.mode,
           answered: result.answer !== null,
           cost_paise: result.costPaise,
         },
@@ -220,7 +326,14 @@ export async function searchAuthorities(
       );
     }
     const requestId = input.requestId ?? randomUUID();
-    const result = await searchCorpus(wire(db, deps), query, { answer: input.answer === true });
+    // The planner runs on every search, so the preview plan provider applies with or without an answer.
+    const previewPlan = await previewPlanFor(db, actor, deps);
+    const result = await withPinpoints(
+      db,
+      await searchCorpus(wire(db, deps, previewPlan), query, {
+        answer: input.answer === true,
+      }),
+    );
     await increment(ctx, RESEARCH_SEARCH_KEY, 1, {
       idempotencyKey: `research-search:${requestId}`,
     });
@@ -259,9 +372,13 @@ export async function rerunAuthoritySearch(
         `You have reached this month's limit of ${String(before.limit)} authority searches on your plan.`,
       );
     }
-    const result = await searchCorpusWithPlan(wire(db, deps), plan, {
-      answer: input.answer === true,
-    });
+    const previewPlan = input.answer === true ? await previewPlanFor(db, actor, deps) : null;
+    const result = await withPinpoints(
+      db,
+      await searchCorpusWithPlan(wire(db, deps, previewPlan), plan, {
+        answer: input.answer === true,
+      }),
+    );
     await audit(db, actor, result, { mode: 'rerun', requestId });
     return { ...result, usage: before, chips: statuteChips(result.plan) };
   });

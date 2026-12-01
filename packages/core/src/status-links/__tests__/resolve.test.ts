@@ -22,9 +22,9 @@ async function made(tx: Parameters<typeof deps>[0], expiryDays = 7, d = deps(tx)
 describe('resolveStatusLink', () => {
   it('returns only the authored fields and the advocate name, and records a view', async () => {
     await withTestDb(async (tx) => {
-      // `app_status_link_record_view` re-checks expiry against the DB's real now(), so a link made on
-      // the fixed NOW would already be expired for it once the real date passes NOW + 7 days. Make and
-      // resolve this link on a clock read from the real time instead.
+      // `app_status_link_record_view` re-checks expiry against the DB's own now(), which no injected
+      // clock reaches. A link made on the fixed NOW is expired for it once real time passes NOW + 7
+      // days, so this case runs on the real clock (the injected-clock cases stay in the specs below).
       const realNow = new Date();
       const live = deps(tx, { now: () => realNow });
       const { token, id, c } = await made(tx, 7, live);

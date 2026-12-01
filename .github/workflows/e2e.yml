@@ -190,6 +190,7 @@ jobs:
       - uses: ./.github/actions/setup
       - name: Generate throwaway server secrets
         run: |
+          # shellcheck disable=SC2129 # one line per variable: ci-workflow-env.test.ts parses these
           echo "BETTER_AUTH_SECRET=$(openssl rand -hex 32)" >>"$GITHUB_ENV"
           echo "KEK_BASE64=$(openssl rand -base64 32)" >>"$GITHUB_ENV"
           echo "STATUS_SIGNING_KEY=$(openssl rand -hex 32)" >>"$GITHUB_ENV"

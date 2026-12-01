@@ -63,3 +63,5 @@ f0d4e871d81af87606a5badef683c627b57338ab:packages/core/src/automation/__tests__/
 # Fictional invite token in the paste/join-with-invite tests (#1074, base64 of a placeholder string; not a credential).
 3b3f4f9c1277d583cad5e1e4cd90935d9a591eb0:apps/web/__tests__/invite-input.test.ts:generic-api-key:7
 3b3f4f9c1277d583cad5e1e4cd90935d9a591eb0:apps/web/components/shell/__tests__/workspace-switcher.test.tsx:generic-api-key:144
+# Plain smoke-test log line in #1207 ("raw key refuses, WALG_DISABLED=1 ..."), no secret; generic-api-key false positive.
+1810e90b8d360ebabf37f92cae92fb04586200bb:infra/docker/test/compose-smoke.sh:generic-api-key:118

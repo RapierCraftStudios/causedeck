@@ -1,7 +1,17 @@
 // Legal NER by role (#892, D-053): finds the persons of a judgment (parties, witnesses, relatives and
 // other persons) with rules over the cause title and the wording of the text, and the names that
 // stay (judges and advocates). Pure and deterministic; low-confidence spans go to the gateway hook.
-import { anyOf, HONORIFIC, NAME, PARTY_ROLES, trimName, tokensOf, ci } from './names.ts';
+import {
+  anyOf,
+  HONORIFIC,
+  isInstitution,
+  isSafeToken,
+  NAME,
+  PARTY_ROLES,
+  trimName,
+  tokensOf,
+  ci,
+} from './names.ts';
 
 export type PersonRole =
   | 'petitioner'
@@ -22,6 +32,8 @@ export interface Entity {
   holder?: Entity | PersonRole | undefined;
   relation?: string | undefined;
   label: string;
+  /** Found by the cue-free sweep: replaced as written, never by a lone token. */
+  exact?: boolean | undefined;
 }
 
 const ROLE_OF: Record<string, PersonRole> = {
@@ -79,6 +91,16 @@ const PARENT_WORD =
   '(?:[Ss]\\/[Oo]|[Dd]\\/[Oo]|[Ww]\\/[Oo]|[Hh]\\/[Oo]|[Ss]on of|[Dd]aughter of|[Ww]ife of|[Hh]usband of)';
 const OPT_HON = `(?:${HONORIFIC}\\s+)?`;
 
+const APPEARANCE_RE = new RegExp(
+  `\\b(?:Advs?\\.?|${ci('advocates')}|${ci('advocate')})(?![a-z])|\\b${ci('for')}\\s+(?:${ci('the')}\\s+)?${ROLE_WORD}s?\\b`,
+);
+const FOR_PARTY_RE = new RegExp(
+  `\\b${ci('for')}\\s+(?:${ci('the')}\\s+)?${ROLE_WORD}s?(?:\\s*\\(s\\))?.*$`,
+);
+const APPEARANCE_SPLIT_RE = new RegExp(
+  `\\s*(?:[,;&]|\\band\\b|\\bwith\\b|\\b(?:Sr\\.?\\s*)?Advs?\\.?|\\b${ci('advocates?')}\\b|\\bSr\\.|\\bSenior\\b|\\bAOR\\b|\\(\\s*[^)]*\\))\\s*`,
+);
+
 const roleOf = (word: string): PersonRole => ROLE_OF[word.toLowerCase()] ?? 'other';
 
 /** Judges and advocates: names that are kept, never redacted. */
@@ -96,6 +118,14 @@ export function collectKept(text: string, bench: readonly string[]): string[] {
     new RegExp(`\\b${HONORIFIC}\\s+(${NAME})\\s+for\\s+(?:the\\s+)?${ROLE_WORD}`, 'g'),
   ];
   for (const re of patterns) for (const m of text.matchAll(re)) add(m[1]);
+  // Appearance lines: "Mr. A. Rao, Sr. Adv., Ms. B. Iyer, Advs. for the Appellant" (#1227).
+  for (const line of text.split('\n')) {
+    if (line.length > 200 || !APPEARANCE_RE.test(line)) continue;
+    for (const piece of line.replace(FOR_PARTY_RE, '').split(APPEARANCE_SPLIT_RE)) {
+      const m = new RegExp(`^${OPT_HON}(${NAME})$`).exec(piece.trim());
+      if (m !== null) add(m[1]);
+    }
+  }
   // Companies and other bodies keep their names even where a word in them is also a person's name.
   const body =
     /\b(?:M\/s\.?\s+)?((?:[A-Z][\w&.'-]*[ \t]+){1,6}(?:Private[ \t]+Limited|Pvt\.?[ \t]+Ltd\.?|Limited|Ltd\.?|Bank|Corporation|Company|Industries|Enterprises|Association|Society|Trust))\b/g;
@@ -186,8 +216,87 @@ function readTitleBlock(registry: Registry, firstPage: string): void {
   }
 }
 
+// Capitalised words that are not part of a person's name; the cue-free sweep splits at them.
+const NOT_NAME = new Set(
+  `thereafter however subsequently meanwhile accordingly hence thus therefore further moreover
+  according considering having admittedly initially finally notably both such since after before when
+  while where there these those their this that then also but and for with from upon under over
+  section sections article articles rule rules order orders act code court courts high supreme india
+  indian penal criminal civil procedure evidence constitution bench judge justice judges hon honble
+  state union government govt appeal appeals petition petitions special leave special writ suit
+  magistrate sessions district sub police station bureau commission tribunal village taluk tehsil city
+  town road street nagar colony ward plot survey number no nos house bank company limited trust society
+  board department ministry officer inspector constable sub-inspector registrar collector commissioner
+  january february march april may june july august september october november december monday tuesday
+  wednesday thursday friday saturday sunday paragraph para clause schedule chapter part annexure exhibit
+  reportable non-reportable versus judgment reasons issue issues facts background held held,
+  petitioner respondent appellant accused complainant victim witness plaintiff defendant applicant
+  learned counsel advocate senior additional standing public prosecutor general solicitor central
+  national international council university school college hospital temple church mosque panchayat
+  municipal corporation authority authorities committee forum insurance life general india's
+  karnataka maharashtra delhi madras bombay calcutta kerala gujarat punjab haryana rajasthan bihar
+  telangana andhra pradesh uttar odisha assam bengal tamil nadu madhya chhattisgarh jharkhand uttarakhand
+  himachal kashmir jammu goa tripura manipur meghalaya mizoram nagaland sikkim chandigarh allahabad
+  patna gauhati jabalpur lucknow nagpur aurangabad hyderabad bangalore bengaluru mumbai chennai kolkata
+  pune ahmedabad jaipur bhopal indore ranchi dehradun shimla`.split(/\s+/),
+);
+const STATUTE_WORDS = new Set([
+  'act',
+  'code',
+  'rules',
+  'regulations',
+  'ordinance',
+  'constitution',
+  'court',
+  'tribunal',
+  'bench',
+  'commission',
+]);
+const STATUTE_TAIL_RE =
+  /[ \t]+(?:Act|Code|Rules|Regulations|Ordinance|Constitution|Court|Tribunal|Bench|Commission|Bank|Limited|Ltd)\b/y;
+const SWEEP_WORD = String.raw`(?:[A-Z]\.|[A-Z][a-z]{2,})`;
+
+/** Capitalised name-shaped runs with no cue word: `Rajesh Khanna`, `K. Venkatesh`. */
+function sweepNames(text: string): string[] {
+  const out: string[] = [];
+  const seq = new RegExp(
+    `(?<![\\p{L}\\p{N}'’.-])${SWEEP_WORD}(?:[ \\t]+${SWEEP_WORD}){1,3}(?![\\p{L}\\p{N}])`,
+    'gu',
+  );
+  for (const m of text.matchAll(seq)) {
+    let run: string[] = [];
+    const flush = (last = false) => {
+      const full = run.filter((w) => !w.endsWith('.'));
+      STATUTE_TAIL_RE.lastIndex = m.index + m[0].length;
+      if (last && STATUTE_TAIL_RE.test(text)) {
+        run = [];
+        return;
+      }
+      const initials = run.length - full.length;
+      if (full.length >= 1 && run.length >= 2 && (full.length >= 2 || initials >= 1)) {
+        const name = run.join(' ');
+        if (!isInstitution(name)) out.push(name);
+      }
+      run = [];
+    };
+    for (const w of m[0].split(/[ \t]+/)) {
+      const lw = w.toLowerCase();
+      const stop = NOT_NAME.has(lw) || (!isSafeToken(lw) && lw !== 'devi' && lw !== 'bin');
+      if (!w.endsWith('.') && stop) {
+        // "Hindu Marriage Act": the words before a statute or body word are its title, not a name.
+        if (STATUTE_WORDS.has(lw)) run = [];
+        else flush();
+      } else run.push(w);
+    }
+    flush(true);
+  }
+  return out;
+}
+
 export interface CollectOptions {
   bench: readonly string[];
+  /** Parties read from the published title; persons whatever the judgment's category. */
+  titleParties?: readonly { name: string; role: PersonRole }[];
   sensitive: boolean;
   extraNames: readonly string[];
 }
@@ -291,6 +400,13 @@ export function collectEntities(
 
   for (const m of text.matchAll(new RegExp(`\\b${HONORIFIC}\\s+(${NAME})`, 'g'))) {
     reg.add(m[1], 'other');
+  }
+  // Names of the cause title, for every judgment (#1227).
+  for (const p of opts.titleParties ?? []) reg.add(p.name, p.role);
+  for (const n of sweepNames(text)) {
+    const before = reg.entities.length;
+    const e = reg.add(n, 'other');
+    if (e !== undefined && reg.entities.length > before) e.exact = true;
   }
   for (const n of opts.extraNames) reg.add(n, 'other');
 

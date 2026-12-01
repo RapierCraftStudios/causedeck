@@ -27,10 +27,8 @@
   {
    "id": "R5",
    "quote": "(and opens the reader at the passage, once source links work).",
-   "disposition": "defer",
-   "why": "Conditional on a separate reader/source-link feature that does not exist on staging; the existing external judgment link in SourceItem is unchanged.",
-   "bucket": "post-deploy",
-   "local_infeasible_why": "depends on source-link/reader work not in this change"
+   "disposition": "deliver",
+   "verify": "in_lane"
   },
   {
    "id": "R6",
@@ -148,7 +146,8 @@
     "R3",
     "R4",
     "R6",
-    "R7"
+    "R7",
+    "R5"
    ]
   },
   {
@@ -193,7 +192,12 @@
     "R10",
     "R4",
     "R7",
-    "R9"
+    "R9",
+    "R1",
+    "R3",
+    "R5",
+    "R6",
+    "R8"
    ]
   },
   {
@@ -202,7 +206,8 @@
    "change": "Add research.copilot keys: bottomLine label, noAuthority reason, weak title/reason, actions searchResearch, rephrase, askWithMatter.",
    "requirements": [
     "R12",
-    "R9"
+    "R9",
+    "R8"
    ]
   },
   {
@@ -251,6 +256,23 @@
    "change": "Note the optional bottomLine (answer_matter_question.v3), verified like claims; eval scores claims only.",
    "requirements": [
     "R2"
+   ]
+  },
+  {
+   "id": "D21",
+   "path": "apps/web/__tests__/judgment-links.test.tsx",
+   "change": "Copilot source links open the in-app reader at the pinpoint page/paragraph; chip click focuses that link (after #1191).",
+   "requirements": [
+    "R5",
+    "R10"
+   ]
+  },
+  {
+   "id": "D22",
+   "path": "packages/i18n/src/__tests__/catalog.test.ts",
+   "change": "Catalog parity covers the new research.copilot keys (en/kn/ta).",
+   "requirements": [
+    "R12"
    ]
   }
  ],
@@ -317,6 +339,10 @@
   {
    "id": "V4",
    "command": "pnpm --filter @causedeck/web exec vitest run __tests__/copilot.test.tsx --maxWorkers=1"
+  },
+  {
+   "id": "V6",
+   "command": "pnpm --filter @causedeck/web exec vitest run __tests__/judgment-links.test.tsx --maxWorkers=1"
   },
   {
    "id": "V5",

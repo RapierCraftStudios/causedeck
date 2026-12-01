@@ -5,6 +5,10 @@ packages:
 
 # Supply-chain guard: only resolve versions published at least 3 days ago (minutes).
 minimumReleaseAge: 4320
+# Exemption for a security fix only: every patched cross-spawn (>=7.1.0, GHSA-ghv9-86vm-4v8m,
+# critical) was published with the advisory on 2026-11-29. Remove once 7.1.x is older than 3 days.
+minimumReleaseAgeExclude:
+  - cross-spawn
 
 # Install scripts: esbuild (Vitest) and unrs-resolver (ESLint import resolution) may run theirs.
 # Lefthook's postinstall is skipped on purpose; the root `prepare` script installs the hooks.
@@ -41,6 +45,7 @@ overrides:
   vitest>tinypool: ^2.1.2
   systeminformation@<5.33.16: '>=5.33.16'
   follow-redirects@<1.16.2: '>=1.16.2'
+  cross-spawn@<7.1.0: '^7.1.0'
 
 # No patched braces release exists for GHSA-vfj7-8cjw-p6xm (stack-exhaustion DoS on deeply nested
 # patterns). Its only production path is next-intl > @parcel/watcher > micromatch, which only gets

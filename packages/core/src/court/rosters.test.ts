@@ -21,6 +21,7 @@ import {
   getRosterAt,
   listRosters,
   resolveBenchForHall,
+  resolveHallsForJudge,
   supersede,
 } from './rosters.ts';
 
@@ -417,6 +418,47 @@ describe('supersede (#387)', () => {
       expect(
         await getRosterAt(tx, d.workspaceId, { forumId: d.forumId, on: '2027-01-06' }),
       ).toBeNull();
+    });
+  });
+});
+
+describe('resolveHallsForJudge (#637)', () => {
+  it('maps a judge to the halls of the roster in force, with case matching', async () => {
+    await withTestDb(async (tx) => {
+      const d = await setup(tx);
+      const rule = (caseTypes: string[]) => ({ caseTypes });
+      await confirmRosterImport(tx, actorOf(d), {
+        forumId: d.forumId,
+        effectiveFrom: '2026-11-01',
+        entries: [
+          { hallNo: '12A', judges: [JUDGE_A], portfolioRule: rule(['WP']) },
+          { hallNo: '3', judges: [JUDGE_A, JUDGE_B] },
+          { hallNo: '4', judges: [JUDGE_B] },
+        ],
+      });
+      await confirmRosterImport(tx, actorOf(d), {
+        forumId: d.forumId,
+        effectiveFrom: '2027-01-06',
+        entries: [{ hallNo: '9', judges: [JUDGE_A] }],
+      });
+      const halls = (on: string, judge: string, more = {}) =>
+        resolveHallsForJudge(tx, d.workspaceId, { forumId: d.forumId, on, judge, ...more });
+      // Honorific and initial variants normalise to the stored name.
+      const variant = 'Hon. Mr. Justice A.B. Venpa (fictional)';
+      expect((await halls('2026-12-01', variant)).map((h) => h.hallNo)).toEqual(['12A', '3']);
+      expect((await halls('2026-12-01', JUDGE_B)).map((h) => h.hallNo)).toEqual(['3', '4']);
+      // Historic vs current roster day.
+      expect((await halls('2027-02-01', JUDGE_A)).map((h) => h.hallNo)).toEqual(['9']);
+      expect(await halls('2027-02-01', JUDGE_B)).toEqual([]);
+      expect(await halls('2026-10-01', JUDGE_A)).toEqual([]);
+      expect(await halls('2026-12-01', 'Justice Nobody (fictional)')).toEqual([]);
+      // Case category.
+      expect((await halls('2026-12-01', JUDGE_A))[0]?.matchesCase).toBeNull();
+      const wp = await halls('2026-12-01', JUDGE_A, { caseTypeCode: 'W.P.' });
+      expect(wp.map((h) => h.matchesCase)).toEqual([true, false]);
+      const crl = await halls('2026-12-01', JUDGE_A, { caseTypeCode: 'CRLA' });
+      expect(crl.map((h) => h.matchesCase)).toEqual([false, false]);
+      expect(await codeOf(halls('2026-12-01', '  '))).toBe('VALIDATION');
     });
   });
 });

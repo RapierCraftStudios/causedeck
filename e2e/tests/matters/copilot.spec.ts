@@ -1,7 +1,7 @@
 // The matter copilot (#1115), CI only (post-deploy check `copilot-demo-journey`): with
 // `copilot.enabled` on and a page of the matter's own document seeded, the question returns a verified
-// claim with its source kind, page and paragraph (the compact "page 3 · para 7" label); a corpus claim links to the corpus record, and any
-// claim the server could not verify is labelled "Not verified" and kept out of the claims. Axe is clean
+// claim with its source kind, page and paragraph (the compact "page 3 · para 7" label); a corpus claim
+// links to the corpus record, and any claim the server could not verify is labelled "Not verified" and kept out of the claims. Axe is clean
 // in every viewport and theme project. The answer model is the mock provider (deterministic, grounded).
 import { randomUUID } from 'node:crypto';
 

@@ -19,7 +19,7 @@ select 'CHECK', 'amcheck',
       join pg_class c on c.oid = i.indexrelid
       join pg_am am on am.oid = c.relam and am.amname = 'btree'
       join pg_namespace n on n.oid = c.relnamespace and n.nspname = 'public'
-     where i.indisvalid
+     where i.indisvalid and c.relkind = 'i'
   ) x;
 
 -- 2. Row counts against the manifest taken at backup time. A table missing from the restore, or

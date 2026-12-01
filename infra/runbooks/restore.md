@@ -1,7 +1,7 @@
 # Backup and restore runbook (#101)
 
 Owner: Engineering lead
-Last drilled: not yet drilled (record: [drills](drills/README.md))
+Last drilled: 2026-12-01, technical drill on staging, sign-off pending (record: [2026-12-01-restore](drills/2026-12-01-restore.md))
 
 ## Purpose
 
@@ -12,7 +12,8 @@ RTO ≤ 4 h. Scripts: `infra/scripts/backup/`, `infra/scripts/restore/`.
 
 Measured values: the weekly drill report (`.github/workflows/restore-drill.yml` artifact) and the signed records in
 [drills](drills/README.md) carry the measured RPO and RTO. No signed drill exists yet, so the targets above are
-the commitment; update this page from the first signed record. Loss, damage or suspected tampering of data opens
+the commitment; update this page from the first signed record. The unsigned technical drill of 2026-12-01 on
+staging measured RTO 9 min 39 s and RPO 13 s (22 GB database, [record](drills/2026-12-01-restore.md)). Loss, damage or suspected tampering of data opens
 [cert-in-6h](cert-in-6h.md) and, for personal data, [dpdp-breach](dpdp-breach.md). Key handling is in
 [key-rotation](key-rotation.md).
 

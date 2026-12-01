@@ -20,3 +20,6 @@ Known flake (not from this change): `app_audit_append` intermittently fails with
 
 ### Post-merge check
 The reported failure (`turbo: command not found`, exit 127) is a host tooling gap, not a code or merge defect: the merge with staging had no duplicate keys or symbols. Re-ran G1 (4 files, 32 tests) twice after the merge: pass. One earlier run hit the known audit_event_chain_uq flake above (a different test each time; both specs pass alone).
+
+### Merge re-check (2026-12-01)
+`turbo` is not on PATH here, so the scoped typecheck was run directly: `tsc --noEmit` in packages/core exits 0 on the merged tree. G1 passes again (4 files, 32 tests) and eslint on the two specs is clean. No code change was needed.

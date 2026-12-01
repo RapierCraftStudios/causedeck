@@ -66,6 +66,7 @@ jobs:
             echo "S3_ACCESS_KEY=zap$(rand)"
             echo "S3_SECRET_KEY=$(rand)$(rand)"
             echo "BETTER_AUTH_SECRET=$(rand)$(rand)"
+            echo "STATUS_SIGNING_KEY=$(rand)$(rand)"
             echo "KEK_BASE64=$(head -c 32 /dev/urandom | base64)"
             echo "BILLING_SUPPLIER_LEGAL_NAME=ZAP Test LLP"
             echo "BILLING_SUPPLIER_GSTIN=29ABCDE1234F1Z5"

@@ -86,7 +86,10 @@ test.describe('drafting citations', () => {
       }).toPass({ timeout: 25_000 });
 
       const item = (raw: RegExp) => panel.locator('li[data-citation-id]').filter({ hasText: raw });
-      const good = item(/at p\. 2/);
+      // The panel lists the citation text only (the pinpoint is not part of it), so the spec was wrong to
+      // match "at p. 2" / "para 40"; pick the two INSC 501 items by their block (b2, b4) instead.
+      const byBlock = (blockId: string) => panel.locator(`li[data-citation-id^="${blockId}:"]`);
+      const good = byBlock('b2');
       await expect(good.getByText('Verified', { exact: true })).toBeVisible();
       await expect(good.locator('[data-slot="citation-reason"]')).toHaveCount(0);
       await expect(good.getByRole('link', { name: 'Open source' })).toHaveAttribute(
@@ -100,7 +103,7 @@ test.describe('drafting citations', () => {
         'Not found in the corpus or any source.',
       );
 
-      const wrong = item(/para 40/);
+      const wrong = byBlock('b4');
       await expect(wrong.getByText('Unknown', { exact: true })).toBeVisible();
       await expect(wrong.locator('[data-slot="citation-reason"]')).toHaveText(
         'The cited paragraph or page is not in the judgment.',

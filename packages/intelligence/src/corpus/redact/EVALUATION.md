@@ -22,9 +22,3 @@ the rules hold on this set; they are not a measure on real judgments. Re-run thi
 | Sensitive judgments                                     | 16      |              |
 | Sensitive judgments with category read and title masked | 16      | all          |
 | Victim or minor identifiers that survived               | 0       | 0            |
-
-## Version 4 (#1227)
-
-Rules extended for the real layouts of the 35-judgment evaluation; the fictionalised cases in
-`real-format.test.ts` (56 cases, 8 groups) all pass and meet recall >= 98% / over-redaction <= 2%.
-The real labelled set lives on the staging host and is re-measured there after the backfill.

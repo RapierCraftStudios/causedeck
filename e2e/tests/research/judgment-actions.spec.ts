@@ -6,6 +6,7 @@
 // inserts the cited passage into the draft (the server re-verifies it against the stored text) and
 // opens the matter copilot with the judgment in context (chip + prefilled question). Fictional data
 // only; the rows are removed after.
+import type { Locator } from '@playwright/test';
 import { createHash, randomUUID } from 'node:crypto';
 
 import { COURTS_WORKSPACE_ID } from '../../fixtures/courts-data.ts';
@@ -23,6 +24,15 @@ const BLOCKS = [
   { id: 'h1', type: 'heading', level: 1, text: 'Written submissions on consent' },
   { id: 'p1', type: 'paragraph', text: 'The plaintiff never gave written consent to surgery.' },
 ];
+
+// The matter list loads on demand when a panel opens: wait for the seeded option before selecting it.
+async function pickMatter(actions: Locator): Promise<void> {
+  const select = actions.getByLabel('Matter', { exact: true });
+  await expect(select.locator(`option[value="${MATTERS.appeal.id}"]`)).toHaveCount(1, {
+    timeout: 15_000,
+  });
+  await select.selectOption(MATTERS.appeal.id);
+}
 
 test.describe('judgment actions', () => {
   test('copy, save to matter, insert into draft and ask the copilot from a judgment', async ({
@@ -95,8 +105,8 @@ test.describe('judgment actions', () => {
 
       // Save to a new research note on the matter.
       await actions.getByRole('button', { name: 'Save to matter' }).click();
-      await actions.getByLabel('Matter').selectOption(MATTERS.appeal.id);
-      await actions.getByLabel('Note').waitFor();
+      await pickMatter(actions);
+      await actions.getByLabel('Note', { exact: true }).waitFor();
       await actions.locator('[data-slot="judgment-save-submit"]').click();
       await expect(actions.locator('[data-slot="judgment-saved"]')).toBeVisible({
         timeout: 15_000,
@@ -104,9 +114,9 @@ test.describe('judgment actions', () => {
 
       // Insert the cited passage into the draft; the server re-verifies it.
       await actions.getByRole('button', { name: 'Insert into draft' }).click();
-      await actions.getByLabel('Matter').selectOption(MATTERS.appeal.id);
-      await actions.getByLabel('Draft').selectOption({ label: 'Appendectomy submissions (fictional)' });
-      await actions.getByLabel('After').selectOption('p1');
+      await pickMatter(actions);
+      await actions.getByLabel('Draft', { exact: true }).selectOption({ label: 'Appendectomy submissions (fictional)' });
+      await actions.getByLabel('After', { exact: true }).selectOption('p1');
       await actions.locator('[data-slot="judgment-insert-submit"]').click();
       await expect(actions.locator('[data-slot="judgment-inserted"]')).toBeVisible({
         timeout: 15_000,
@@ -114,7 +124,7 @@ test.describe('judgment actions', () => {
 
       // Ask the copilot: the matter copilot opens with the judgment in context.
       await actions.getByRole('button', { name: 'Ask the copilot' }).click();
-      await actions.getByLabel('Matter').selectOption(MATTERS.appeal.id);
+      await pickMatter(actions);
       await actions.locator('[data-slot="judgment-ask-link"]').click();
       await contentReady(page);
       await expect(page).toHaveURL(new RegExp(`copilot\\?judgment=${judgmentId}`));

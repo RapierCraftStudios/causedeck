@@ -1,6 +1,8 @@
 // The link code is actually delivered (#711): one send per request through the mock provider, wrong
 // codes are counted, sends are limited per number and per member, and neither logs nor audit rows
 // hold the code or the number. Code storage, expiry and attempt cap are covered in whatsapp-link.test.
+import { createHash } from 'node:crypto';
+
 import { schema } from '@causedeck/db';
 import { inWorkspace, withTestDb } from '@causedeck/db/testing';
 import { seedTwoTenants } from '@causedeck/db/testing/two-tenants';
@@ -178,9 +180,15 @@ describe('whatsapp link code delivery (#711)', () => {
           s.select().from(schema.whatsappOtpChallenge),
         ),
       ).toEqual([]);
-      // No per-number counter exists yet, so no other clock has touched this spec's keys.
+      // A neighbouring spec on a later clock left an open window on the shared NUMBER key: a loop
+      // on NUMBER would be refused on its fifth send. LIMIT_NUMBER has its own key and is untouched.
+      await tx.insert(schema.rateLimit).values({
+        key: `whatsapp-otp:number:${createHash('sha256').update(NUMBER).digest('hex')}`,
+        count: 1,
+        lastRequest: T0.getTime() + 24 * 60 * 60 * 1000,
+      });
       const counters = await tx.select({ key: schema.rateLimit.key }).from(schema.rateLimit);
-      expect(counters.filter((r) => r.key.startsWith('whatsapp-otp:number:'))).toEqual([]);
+      expect(counters.filter((r) => r.key.startsWith('whatsapp-otp:number:'))).toHaveLength(1);
       const who = [actor, other];
       for (let i = 0; i < WHATSAPP_OTP_NUMBER_LIMIT.max; i += 1) {
         advance(WHATSAPP_OTP_RESEND_COOLDOWN_MS);

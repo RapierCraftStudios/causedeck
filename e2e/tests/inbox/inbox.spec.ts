@@ -201,7 +201,10 @@ async function layoutSettled(page: Page, cards: number, testInfo: TestInfo): Pro
   await streamSettled(page);
   await page.evaluate(() => document.fonts.ready);
   const first = page.locator('[data-proposal-id]').first();
-  if (cards > 0) await expect(page.locator('[data-proposal-id]')).toHaveCount(cards);
+  if (cards > 0) {
+    await expect(page.locator('[data-proposal-id]')).toHaveCount(cards);
+    await expect(first).toBeVisible();
+  }
   const frame = async () =>
     page.evaluate(
       () =>
@@ -250,7 +253,6 @@ test.describe('capture inbox visual baselines', { tag: '@visual' }, () => {
     test(name, async ({ page, asUser, db }, testInfo) => {
       skipWithoutBaseline(testInfo, `inbox-${name}.png`);
       await seedInbox(db.name, { ...seed, captures: [...(seed.captures ?? [])] });
-      await page.emulateMedia({ reducedMotion: 'reduce' });
       await openInbox(page, asUser);
       await layoutSettled(page, 'tasks' in seed ? seed.tasks : 0, testInfo);
       await expect(page).toHaveScreenshot(`inbox-${name}.png`, { fullPage: true });

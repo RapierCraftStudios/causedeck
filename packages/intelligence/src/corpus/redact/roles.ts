@@ -116,11 +116,14 @@ export function collectKept(text: string, bench: readonly string[]): string[] {
     new RegExp(`${OPT_HON}(${NAME})\\s*,?\\s*(?:the\\s+)?${desig}`, 'g'),
     new RegExp(`${desig}\\s+(?:for\\s+(?:the\\s+)?\\w+\\s*,?\\s*)?${OPT_HON}(${NAME})`, 'g'),
     new RegExp(`\\b${HONORIFIC}\\s+(${NAME})\\s+for\\s+(?:the\\s+)?${ROLE_WORD}`, 'g'),
+    // Bench lines and signature blocks: "Abhay Rao, J." and "J.\n(Abhay Rao)" (#1227).
+    new RegExp(`(${NAME})\\s*,\\s*(?:C\\.?J\\.?I?|J{1,2})\\.(?![A-Za-z])`, 'g'),
+    new RegExp(`\\bJ{1,2}\\.[ \\t]*\\n[ \\t]*\\(\\s*(${NAME})\\s*\\)`, 'g'),
   ];
   for (const re of patterns) for (const m of text.matchAll(re)) add(m[1]);
   // Appearance lines: "Mr. A. Rao, Sr. Adv., Ms. B. Iyer, Advs. for the Appellant" (#1227).
   for (const line of text.split('\n')) {
-    if (line.length > 200 || !APPEARANCE_RE.test(line)) continue;
+    if (line.length > 600 || !APPEARANCE_RE.test(line)) continue;
     for (const piece of line.replace(FOR_PARTY_RE, '').split(APPEARANCE_SPLIT_RE)) {
       const m = new RegExp(`^${OPT_HON}(${NAME})$`).exec(piece.trim());
       if (m !== null) add(m[1]);
@@ -238,7 +241,9 @@ const NOT_NAME = new Set(
   telangana andhra pradesh uttar odisha assam bengal tamil nadu madhya chhattisgarh jharkhand uttarakhand
   himachal kashmir jammu goa tripura manipur meghalaya mizoram nagaland sikkim chandigarh allahabad
   patna gauhati jabalpur lucknow nagpur aurangabad hyderabad bangalore bengaluru mumbai chennai kolkata
-  pune ahmedabad jaipur bhopal indore ranchi dehradun shimla`.split(/\s+/),
+  pune ahmedabad jaipur bhopal indore ranchi dehradun shimla
+  prosecution defence defense investigating authority highways national securities appellate
+  insurance railways railway airport airports airlines`.split(/\s+/),
 );
 const STATUTE_WORDS = new Set([
   'act',
@@ -290,6 +295,48 @@ function sweepNames(text: string): string[] {
     }
     flush(true);
   }
+  return out;
+}
+
+/** A capitalised word that can be (part of) a person's name. */
+const nameWord = (w: string): boolean => {
+  const lw = w.toLowerCase();
+  return /^[A-Z][a-z]{2,}$/.test(w) && !NOT_NAME.has(lw) && isSafeToken(lw);
+};
+const CUE_WORD = String.raw`[A-Z][a-z]{2,}`;
+const AFTER_CUE = anyOf([
+  'widow',
+  'widower',
+  'deceased',
+  'told',
+  'deposed',
+  'testified',
+  'narrated',
+  ...PARTY_ROLES,
+]);
+
+/**
+ * Names next to a cue word with no honorific: "Hemant Bhatia accused", "Kamla widow of ...",
+ * "through Revathi" (#1227). Walks back from the cue over name-shaped words only.
+ */
+function cueNames(text: string): string[] {
+  const out: string[] = [];
+  const before = new RegExp(
+    `(?<![\\p{L}\\p{N}'’.-])(${CUE_WORD}(?:[ \\t]+${CUE_WORD}){0,2})[ \\t]+${AFTER_CUE}s?\\b`,
+    'gu',
+  );
+  for (const m of text.matchAll(before)) {
+    const words = (m[1] ?? '').split(/[ \t]+/);
+    const run: string[] = [];
+    for (let i = words.length - 1; i >= 0; i--) {
+      const w = words[i] ?? '';
+      if (!nameWord(w)) break;
+      run.unshift(w);
+    }
+    if (run.length > 0) out.push(run.join(' '));
+  }
+  const through = new RegExp(`\\bthrough[ \\t]+(${CUE_WORD})(?![\\p{L}\\p{N}])`, 'gu');
+  for (const m of text.matchAll(through)) if (nameWord(m[1] ?? '')) out.push(m[1] ?? '');
   return out;
 }
 
@@ -403,6 +450,7 @@ export function collectEntities(
   }
   // Names of the cause title, for every judgment (#1227).
   for (const p of opts.titleParties ?? []) reg.add(p.name, p.role);
+  for (const n of cueNames(text)) reg.add(n, 'other');
   for (const n of sweepNames(text)) {
     const before = reg.entities.length;
     const e = reg.add(n, 'other');

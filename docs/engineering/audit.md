@@ -69,6 +69,8 @@ Each action is either **security** or **informational**:
 | `webhook_endpoint.created` | security | `createWebhookEndpoint` (`@causedeck/core/webhooks`, #626); metadata `events` |
 | `webhook_endpoint.deleted` | security | `deleteWebhookEndpoint` (#626) |
 | `billing.subscription_changed`        | security      | owner billing actions (`changeSubscription`, #257)                                                                         |
+| `billing.checkout_started` | security      | `startSubscriptionCheckout` (#1072) |
+| `billing.payment_method_updated` | security      | `updateSubscriptionPaymentMethod` (#1072) |
 | `billing.gstin_updated`               | security      | `setSubscriptionGstin` (#257)                                                                                              |
 | `billing.invoice_downloaded`          | security      | `openSaasInvoicePdf`, before the first byte (#258)                                                                         |
 | `workspace.role_settings_updated`     | security      | `updateRoleSettings` (#285)                                                                                                |
@@ -91,6 +93,7 @@ Each action is either **security** or **informational**:
 | `workspace.deletion_requested` | security | `requestWorkspaceDeletion` (#302); metadata: job id, cool-off end |
 | `workspace.deletion_cancelled` | security | `cancelWorkspaceDeletion` (#302); metadata: job id |
 | `workspace.deletion_started` | security | `runWorkspaceErase`, before step 1 (system actor, #302) |
+| `draft.authority.inserted` | informational | `insertAuthority` (#1142): a lawyer inserted a verified corpus authority as a new draft version; metadata ids (draft, base and new version, judgment) and the inserted text's sha256 only, never the quote or draft text |
 | `demo.reset` | informational | `resetDemo` and the nightly `system.demo.reset` job (system actor, #93): seed version, counts and elapsed milliseconds only |
 | `workspace.settings_viewed`           | informational | reserved                                                                                                                   |
 | `account.profile_updated`             | informational | `/account` `updateAccountProfileAction` via `recordAccountProfileUpdatedFor` (account-level; metadata `fields` only, #289) |

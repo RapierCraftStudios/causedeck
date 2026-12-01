@@ -37,7 +37,7 @@ describe('@causedeck/db root entry point', () => {
     }
   });
 
-  it('creates the platform tables, the Better Auth tables (#151), the workspace tables (#177), the billing tables (#200), the audit tables (#226), the notification tables (#194) the usage tables (#218), the flag tables (#22), the SaaS invoice tables (#252) and the upload table (#217), and the matter restriction table (#233), the lifecycle tables (#301), the staff support tables (#308), the legal-hold invoice table (#302), the court reference tables (#344) the matter and document tables (#345), the proceeding tables (#346), the docket tables (#347), the people tables (#348), the catalogue version table (#34) the adapter tables (#372), the bench roster tables (#384) the automation tables (#47) the activation table (#509) and the enterprise onboarding tables (#682)', () => {
+  it('creates the platform tables, the Better Auth tables (#151), the workspace tables (#177), the billing tables (#200), the audit tables (#226), the notification tables (#194) the usage tables (#218), the flag tables (#22), the SaaS invoice tables (#252) and the upload table (#217), and the matter restriction table (#233), the lifecycle tables (#301), the staff support tables (#308), the legal-hold invoice table (#302), the court reference tables (#344) the matter and document tables (#345), the proceeding tables (#346), the docket tables (#347), the people tables (#348), the catalogue version table (#34) the adapter tables (#372), the bench roster tables (#384) the automation tables (#47) the activation table (#509) the enterprise onboarding tables (#682) and the statute tables (#1123)', () => {
     expect(
       root
         .tablesOf(root.schema)
@@ -87,6 +87,10 @@ describe('@causedeck/db root entry point', () => {
       'context_test_result',
       'contributed_document',
       'contribution_ledger',
+      'corpus_import_cursor',
+      'corpus_mask_request',
+      'corpus_ocr_call',
+      'corpus_ocr_queue',
       'correction',
       'court_day_marker',
       'court_hall',
@@ -135,6 +139,12 @@ describe('@causedeck/db root entry point', () => {
       'job_effect',
       'judgment',
       'judgment_alert',
+      'judgment_citation_ref',
+      'judgment_cnr_alias',
+      'judgment_segment',
+      'judgment_statute_ref',
+      'judgment_tag',
+      'learn_progress',
       'legal_hold_invoice',
       'limitation_computation',
       'limitation_rule',
@@ -158,6 +168,7 @@ describe('@causedeck/db root entry point', () => {
       'notice',
       'notice_holiday',
       'notice_match',
+      'notice_vacation',
       'notification',
       'notification_pref',
       'notification_setting',
@@ -207,6 +218,9 @@ describe('@causedeck/db root entry point', () => {
       'staff_user',
       'status_link',
       'status_link_access',
+      'statute_act',
+      'statute_section',
+      'statute_section_version',
       'subscription',
       'support_session',
       'task',

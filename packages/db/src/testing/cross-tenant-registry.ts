@@ -26,6 +26,7 @@ const CORE_ROSTERS_TEST = 'packages/core/src/__tests__/cross-tenant/rosters.test
 const CORE_NEXT_DATE_CHOICE_TEST =
   'packages/core/src/__tests__/cross-tenant/next-date-choice.test.ts';
 const CORE_MOVE_PREVIEW_TEST = 'packages/core/src/__tests__/cross-tenant/move-preview.test.ts';
+const CORE_STATUTES_TEST = 'packages/core/src/__tests__/cross-tenant/statutes.test.ts';
 const CORE_DOCUMENT_PREVIEW_TEST =
   'packages/core/src/__tests__/cross-tenant/document-preview.test.ts';
 const CORE_AUTOMATION_TEST = 'packages/core/src/__tests__/cross-tenant/automation.test.ts';
@@ -286,6 +287,7 @@ const rosterSelfScoped = {
 } as const;
 const nextDateChoiceDenies = { test: CORE_NEXT_DATE_CHOICE_TEST, kind: 'denies' } as const;
 const movePreviewDenies = { test: CORE_MOVE_PREVIEW_TEST, kind: 'denies' } as const;
+const statutesDenies = { test: CORE_STATUTES_TEST, kind: 'denies' } as const;
 const documentPreviewDenies = { test: CORE_DOCUMENT_PREVIEW_TEST, kind: 'denies' } as const;
 const memoryDenies = { test: CORE_MEMORY_TEST, kind: 'denies' } as const;
 const automationDenies = { test: CORE_AUTOMATION_TEST, kind: 'denies' } as const;
@@ -759,6 +761,8 @@ export const SERVICE_TESTS: Readonly<Record<string, ServiceEntry>> = {
   archiveContact: denies,
   // document preview (#393): A's document from B, or ub claiming A, is NOT_FOUND
   getDocumentPreview: documentPreviewDenies,
+  // document page image (#489): A's page image from B, or ub claiming A, is NOT_FOUND
+  getDocumentPageImage: documentPreviewDenies,
   // business dashboard (#519): a non-staff user is refused by app_staff_business_snapshot
   staffBusinessSnapshot: denies,
   // support sessions (#308): ub (owner of B, not staff) on A's session and workspace
@@ -1051,6 +1055,20 @@ export const SERVICE_TESTS: Readonly<Record<string, ServiceEntry>> = {
   confirmTag: denies,
   dismissTag: denies,
   listRelevantJudgments: denies,
+  // fact-pattern search (#896): B naming A's workspace is denied; A's research usage is unchanged.
+  searchAuthorities: denies,
+  rerunAuthoritySearch: denies,
+  // research page reads (#1174): B naming A's workspace is denied; A's research usage is unchanged.
+  classifyResearchQuery: denies,
+  getCorpusCoverage: denies,
+  getJudgmentReaderView: denies,
+  // grounded matter copilot (#1115): B naming A's workspace or matter is denied; A's copilot usage and audit rows are unchanged.
+  askCopilot: denies,
+  // statutes (#1125): B naming A's workspace is denied; global statute tables, nothing of A's written
+  getSection: statutesDenies,
+  listSectionHistory: statutesDenies,
+  searchSections: statutesDenies,
+  topAuthoritiesForSection: statutesDenies,
   // drafts (#768): B on A's draft, version or export is denied; A's rows are unchanged.
   createDraft: denies,
   renderDraft: denies,
@@ -1068,6 +1086,9 @@ export const SERVICE_TESTS: Readonly<Record<string, ServiceEntry>> = {
   checkDraft: denies,
   getCitationReport: denies,
   acknowledgeUnverified: denies,
+  // authority insertion (#1142): B on A's draft is denied; A's versions, copilot usage and audit are unchanged.
+  proposeAuthorities: denies,
+  insertAuthority: denies,
   // consistency (#78): B running, reading or applying a fix on A's version is denied; A's rows are unchanged.
   runConsistencyCheck: denies,
   getConsistencyReport: denies,
@@ -1169,6 +1190,22 @@ export const SERVICE_TESTS: Readonly<Record<string, ServiceEntry>> = {
     kind: 'self-scoped',
     note: 'global table `judgment` (GLOBAL_TABLES, no workspace_id, no RLS): public judgments, the same answer in every workspace; reads nothing tenant-scoped',
   },
+  // The corpus citation resolver (#1135): global corpus and statute reads, one answer everywhere
+  createCorpusResolver: {
+    test: CORE_SERVICES_TEST,
+    kind: 'self-scoped',
+    note: 'global tables `judgment` and `statute_*` (no workspace_id, no RLS): the same hits in every workspace; reads nothing tenant-scoped',
+  },
+  verifyPinpoint: {
+    test: CORE_SERVICES_TEST,
+    kind: 'self-scoped',
+    note: 'global table `judgment` (redacted_text only): returns a status, the same in every workspace; reads nothing tenant-scoped',
+  },
+  resolveSectionRef: {
+    test: CORE_SERVICES_TEST,
+    kind: 'self-scoped',
+    note: 'global tables `statute_act`/`statute_section` (no workspace_id): public law, the same answer in every workspace; no actor needed',
+  },
 };
 
 /** Every other runtime export of `@causedeck/core`, with why it needs no cross-tenant test. */
@@ -1215,6 +1252,16 @@ export const NOT_A_SERVICE: Readonly<Record<string, string>> = {
   providerFromTemplate: 'pure function over a template row',
   BUILT_IN_PROVIDERS: 'constant',
   QUERY_PLACEHOLDER: 'constant',
+  // fact-pattern search (#896): constants of the search service
+  COPILOT_QUESTION_CAPS: 'constant',
+  COPILOT_QUESTION_KEY: 'constant',
+  COPILOT_QUESTION_MAX_CHARS: 'constant',
+  RESEARCH_QUERY_MAX_CHARS: 'constant',
+  STATUTE_QUERY_MAX_CHARS: 'constant',
+  STATUTE_RESULT_MAX: 'constant',
+  RESEARCH_SEARCH_CAPS: 'constant',
+  RESEARCH_SEARCH_KEY: 'constant',
+  RESEARCH_SUBJECT_AREAS: 'constant',
   // briefs (#60): pure scoring, the empty memory port, and the system sweep
   computeReadiness: 'pure',
   emptyMemoryProvider: 'constant: the default memory port returns nothing',
@@ -1294,10 +1341,31 @@ export const NOT_A_SERVICE: Readonly<Record<string, string>> = {
     'global table `source` (GLOBAL_TABLES, no workspace_id, no RLS): holds platform policy, never tenant data; writes need an enabled ops or admin staff_user',
   setSourceKillSwitch:
     'global table `source` (GLOBAL_TABLES, no workspace_id, no RLS): holds platform policy, never tenant data; writes need an enabled ops or admin staff_user',
+  // bulk corpus import (#890): progress of the open-data importer, read by the admin console
+  listBulkImports:
+    'global table `corpus_import_cursor` (GLOBAL_TABLES, no workspace_id, no RLS): per-archive import progress of public datasets, never tenant data',
+  // corpus masking (#892): staff apply a mask request to the global corpus
+  applyMaskRequest:
+    'global tables `judgment` and `corpus_mask_request` (GLOBAL_TABLES, no workspace_id, no RLS): public judgments and takedown requests, never tenant data; needs an enabled ops or admin staff_user',
+  MaskRequestError: 'error class',
+  MASK_PURGE_DEADLINE_HOURS: 'constant',
+  // judgment reader (#1191): the redacted text, citable header and stored-PDF key of a public judgment
+  getJudgmentForReader:
+    'global table `judgment` (GLOBAL_TABLES, no workspace_id, no RLS): public judgments, the same for every workspace, redacted_text only (D-053), never tenant data',
+  getJudgmentPdfKey:
+    'global table `judgment` (GLOBAL_TABLES, no workspace_id, no RLS): the object key of a public judgment PDF, the same for every workspace, never tenant data',
+  // corpus OCR drain (#1030): queue depth and parked pages of the global `corpus_ocr_queue`
+  ocrQueueStats:
+    'global table `corpus_ocr_queue` (GLOBAL_TABLES, no workspace_id, no RLS): judgment page ids and error codes of the public corpus, never tenant data',
   // court document network (#485): `findContributed` reads the global `contributed_document` table (no
   // workspace_id, no RLS), whose rows carry no contributor; the ledger linking them is tenant data
   findContributed:
     'global table `contributed_document` (GLOBAL_TABLES, no workspace_id, no RLS): public text only, no contributor field; the tenant link is `contribution_ledger`',
+  // corpus read path over contributed order copies (#594): the same global table and result as `findContributed`
+  findContributedOrders:
+    'global table `contributed_document` (GLOBAL_TABLES, no workspace_id, no RLS): public order text only, no contributor field; the tenant link is `contribution_ledger`',
+  // contributed cause-list copy parser for the list watcher (#594): text in, rows out, no database
+  createKhcTextListParser: 'pure',
   CONTRIBUTABLE_DOCUMENT_KINDS: 'constant',
   isContributableKind: 'pure',
   ContributionRefused: 'error class',
@@ -1505,6 +1573,21 @@ export const NOT_A_SERVICE: Readonly<Record<string, string>> = {
     'system job body: no workspace; reads watches only through the owner-defined app_cause_list_watch_targets and writes proposals under each watching workspace scope; covered by list-watch.test.ts',
   CAUSELIST_POLL_CRON: 'constant',
   causelistPoll: 'job definition (handler is runCauselistPoll)',
+  // bulk captcha tick (#1078): system job over the global `source` and `fetch_log` tables, no workspace
+  captchaBulkTick: 'job definition (handler is runCaptchaBulkTick)',
+  runCaptchaBulkTick:
+    'system job body: reads the global tables `source` and `feature_flag` rows (GLOBAL_TABLES, no workspace_id, no RLS) and drives the in-memory bulk scheduler; no tenant data',
+  listBulkFeed:
+    'global table `source` (GLOBAL_TABLES, no workspace_id, no RLS): the cleared sources and their base URLs, never tenant data',
+  captchaBulkFlagOn:
+    'global `feature_flag` rows (GLOBAL_TABLES, no workspace_id, no RLS): the platform-wide flag, no workspace scope',
+  buildCaptchaBulkTicker:
+    'composition of the governed fetcher, the solver chain and the scheduler; writes only the global content-free `fetch_log`',
+  setCaptchaBulkWiring:
+    'wiring setter for the governed fetcher and solver ports: no database access',
+  CAPTCHA_BULK_FLAG: 'constant',
+  CAPTCHA_BULK_TICK_CRON: 'constant',
+  DEFAULT_CAPTCHA_DAILY_CAP_DOLLARS: 'constant',
   runCauselistPoll: 'system job body: see pollCauseList',
   // court day: display-board tracking and the call-time estimate (#493)
   COURT_LIVE_TRACKING_FLAG: 'constant',
@@ -1611,6 +1694,7 @@ export const NOT_A_SERVICE: Readonly<Record<string, string>> = {
   // deadlines (#494, D-048): court calendars and calendar-aware due dates
   closedReason: 'pure',
   computeDueDate: 'pure',
+  mergeVacations: 'pure',
   DEFAULT_WEEKLY_OFFS: 'constant',
   FORUM_VACATIONS: 'constant',
   deadlineForDirection: 'reads only the calendar of the given workspace (loadCourtCalendar)',
@@ -1707,6 +1791,12 @@ export const NOT_A_SERVICE: Readonly<Record<string, string>> = {
   activityDigestMember: 'job definition (handler is runActivityDigestMember)',
   activityDigestSchedule: 'job definition (handler is runActivityDigestSchedule)',
   activityDigestSchema: 'zod schema',
+  onboardingNudge: 'job definition (handler is runOnboardingNudge)',
+  runOnboardingNudge:
+    'system job: reads global activation_event, then opens withUser and withWorkspace per user; RLS keeps each user to their own membership and workspace',
+  nextUnfinishedStep: 'pure',
+  NUDGE_STEPS: 'constant',
+  ONBOARDING_NUDGE_FLAG: 'constant',
   activityDigestMemberSchema: 'zod schema',
   DELIVERY_CHANNELS: 'constant',
   DIGEST_LOCAL_TIME: 'constant',
@@ -1981,6 +2071,8 @@ export const RUNTIME_SERVICE_TESTS: Readonly<Record<string, ServiceEntry>> = {
   requestExportFor: runtimeDenies,
   issueExportDownloadFor: runtimeDenies,
   openExportDownloadFor: runtimeDenies,
+  // document page image (#489): A's page from B, or ub claiming A, is NOT_FOUND before any byte
+  openDocumentPageImageFor: runtimeDenies,
   listExportJobsFor: runtimeEmpty,
   requestWorkspaceDeletionFor: runtimeDenies,
   cancelWorkspaceDeletionFor: runtimeDenies,
@@ -2054,6 +2146,29 @@ export const BILLING_SERVICE_TESTS: Readonly<Record<string, ServiceEntry>> = {
   },
 };
 
+/**
+ * Practice-school progress (#703) lives in the `@causedeck/core/activation` subpath, which the
+ * root index does not re-export. `learn_progress` is a user-keyed global table under FORCE RLS on
+ * `app.user_id`, so the cases are "user B sees nothing of user A's progress, and A is unchanged".
+ */
+export const ACTIVATION_SERVICE_TESTS: Readonly<Record<string, ServiceEntry>> = {
+  markLearnModuleDone: {
+    test: CORE_SERVICES_TEST,
+    kind: 'self-scoped',
+    note: 'opens withUser for the given user and writes only that user row; B marking a module never touches A rows (RLS WITH CHECK on app.user_id)',
+  },
+  unmarkLearnModule: {
+    test: CORE_SERVICES_TEST,
+    kind: 'self-scoped',
+    note: 'deletes only the given user own row; B un-marking a module leaves A progress unchanged',
+  },
+  listCompletedLearnModules: {
+    test: CORE_SERVICES_TEST,
+    kind: 'rls-empty',
+    note: 'reads under withUser: B lists only B completed modules and never sees an A row',
+  },
+};
+
 /** The storage presign cross-tenant test (#21). */
 export const STORAGE_PRESIGN_TEST = 'packages/storage/src/__tests__/cross-tenant-presign.test.ts';
 
@@ -2099,6 +2214,7 @@ export function registeredTestFiles(): string[] {
       ...Object.values(NOTIFICATION_SERVICE_TESTS).map((entry) => entry.test),
       ...Object.values(RUNTIME_SERVICE_TESTS).map((entry) => entry.test),
       ...Object.values(BILLING_SERVICE_TESTS).map((entry) => entry.test),
+      ...Object.values(ACTIVATION_SERVICE_TESTS).map((entry) => entry.test),
       STORAGE_PRESIGN_TEST,
     ]),
   ].sort();

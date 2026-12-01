@@ -10,10 +10,13 @@ import {
   CalendarClock,
   ClipboardCheck,
   FilePen,
+  FileUp,
   Hourglass,
   Inbox,
   MessageSquarePlus,
+  MessageSquareQuote,
   Landmark,
+  Search,
   ReceiptIndianRupee,
   Scale,
   Settings,
@@ -51,7 +54,7 @@ export const WORKSPACE_ROUTES = [
 export type WorkspaceRoute = (typeof WORKSPACE_ROUTES)[number];
 
 /** A nav destination below a workspace route: its own item, flag-gated, under `path`. */
-export type NavSubRoute = 'enquiries';
+export type NavSubRoute = 'enquiries' | 'import' | 'research' | 'copilot';
 export type NavItemId = WorkspaceRoute | NavSubRoute;
 
 export type NavGroup = 'work' | 'followup' | 'practice' | 'settings';
@@ -100,6 +103,10 @@ export const NAV_ITEMS: readonly NavItem[] = [
   item('inbox', Inbox, 'work', { badge: noCount }),
   item('matters', Scale, 'work'),
   item('briefs', BookOpen, 'work'),
+  // `/research` (#896): the page checks `matter.read` itself; the search is metered per workspace.
+  item('research', Search, 'work', { requires: 'matter.read' }),
+  // `/copilot` (#1115): the grounded copilot; hidden while `copilot.enabled` is off.
+  item('copilot', MessageSquareQuote, 'work', { requires: 'matter.read', flag: 'copilot.enabled' }),
   item('obligations', ClipboardCheck, 'followup', { badge: noCount }),
   item('drafts', FilePen, 'followup'),
   item('memory', Brain, 'followup'),
@@ -110,6 +117,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     requires: 'enquiry.read',
     flag: 'intake.enquiry_log',
   }),
+  item('import', FileUp, 'practice', { requires: 'matter.write' }),
   item('courts', Landmark, 'practice'),
   item('notices', BookOpen, 'practice'),
   item('portfolio', Briefcase, 'practice'),

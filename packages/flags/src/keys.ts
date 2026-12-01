@@ -107,11 +107,35 @@ export const FLAGS = {
     [28, 111],
   ),
   'insights.enabled': flag('insights.enabled', 'Practice insights dashboard.', false, [85]),
+  'copilot.enabled': flag(
+    'copilot.enabled',
+    'Grounded matter copilot: questions answered from the matter facts, its documents and the judgment corpus, every claim with a verified quote.',
+    false,
+    [1115],
+  ),
   m5_playbooks: flag(
     'm5_playbooks',
     "M5 playbooks and the precedent bank (confirmed passages from the lawyer's own drafts).",
     false,
     [81, 901],
+  ),
+  'adapters.workbench-fetch': flag(
+    'adapters.workbench-fetch',
+    'Governed one-off fetch of a registered source URL into the fixture workbench (mock provider until the AlterLab key is set).',
+    false,
+    [598],
+  ),
+  'growth.onboarding-nudge': flag(
+    'growth.onboarding-nudge',
+    'Onboarding nudges for unfinished setup steps, in the app and on WhatsApp (opt-in).',
+    false,
+    [601],
+  ),
+  'growth.free-alerts': flag(
+    'growth.free-alerts',
+    "Free court-day alerts tier: discovered cases are watched automatically and each free workspace's fetch spend is capped (mock providers until the sources are cleared).",
+    false,
+    [506],
   ),
   'workspace.export': flag(
     'workspace.export',
@@ -142,6 +166,12 @@ export const FLAGS = {
     'Advocate-authored expiring client status links (counsel wording and Rule 36 review required).',
     true,
     [88, 117],
+  ),
+  'captcha.bulk': flag(
+    'captcha.bulk',
+    'Bulk captcha solving for court coverage and the API, per source (counsel approval reference on the registry row required).',
+    true,
+    [492, 118],
   ),
 } as const;
 

@@ -43,7 +43,10 @@ import { getTableConfig, PgTable, type AnyPgColumn } from 'drizzle-orm/pg-core';
  * `bench_sitting_fact` (#521, D-050) is the global, staff-only bench-facts store (neutral counts and pace per hall and day); the app and clerk roles have no table grants and reach it only through the owner-defined `app_bench_*` functions.
  * `notice` (#584, D-048) is the global official notices feed read from cleared sources; the app role may SELECT, INSERT and UPDATE it (no DELETE).
  * `incident` and `incident_update` (#769) are the platform incident log behind the public status page: public text only, no workspace data.
+ * `learn_progress` (#703) is the per-user practice-school progress (user id, module slug, time); it has no workspace column and is under FORCE RLS on `app.user_id` (`withUser`).
  * `notice_holiday` (#628) holds the dates named by a holiday-list notice; the app role may SELECT and INSERT it.
+ * `notice_vacation` (#650) holds the vacation ranges named by a notice; the app role may SELECT and INSERT it.
+ * `statute_act`, `statute_section` and `statute_section_version` (#1123) hold bare-act or synthetic statute text and its history; written by the owner role, the app role may only SELECT them.
  */
 export const GLOBAL_TABLES: readonly string[] = [
   'schema_info',
@@ -77,17 +80,31 @@ export const GLOBAL_TABLES: readonly string[] = [
   'data_ops_alert',
   'data_ops_oncall',
   'judgment',
+  'judgment_segment',
+  'judgment_statute_ref',
+  'judgment_citation_ref',
+  'judgment_cnr_alias',
+  'judgment_tag',
+  'statute_act',
+  'statute_section',
+  'statute_section_version',
+  'corpus_import_cursor',
+  'corpus_ocr_call',
+  'corpus_ocr_queue',
+  'corpus_mask_request',
   'cause_list_publication',
   'board_observation',
   'notice',
   'incident',
   'incident_update',
   'notice_holiday',
+  'notice_vacation',
   'review_item',
   'bench_sitting_fact',
   'activation_event',
   'referral',
   'referral_credit',
+  'learn_progress',
 ];
 
 /**

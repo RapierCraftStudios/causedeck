@@ -9,6 +9,8 @@ import {
   activityDigestMember,
   activityDigestSchedule,
 } from './definitions/activity-digest.ts';
+import { onboardingNudge } from './definitions/onboarding-nudge.ts';
+import { captchaBulkTick } from './definitions/captcha-bulk-tick.ts';
 import {
   obligationReminders,
   obligationRemindersSchedule,
@@ -41,6 +43,13 @@ import { coverageWeekly } from './definitions/coverage-weekly.ts';
 import { captureProcess } from './definitions/capture-process.ts';
 import { captureRetention, systemCaptureRetention } from './definitions/capture-retention.ts';
 import { captureScan } from './definitions/capture-scan.ts';
+import { corpusBulkImport } from './definitions/corpus-bulk-import.ts';
+import { corpusHfImport } from './definitions/corpus-hf-import.ts';
+import { corpusEnrich } from './definitions/corpus-enrich.ts';
+import { corpusRedact } from './definitions/corpus-redact.ts';
+import { corpusEmbed } from './definitions/corpus-embed.ts';
+import { corpusSegment } from './definitions/corpus-segment.ts';
+import { corpusOcr } from './definitions/corpus-ocr.ts';
 import { corpusPoll } from './definitions/corpus-poll.ts';
 import { judgmentAlertScan } from './definitions/judgment-alert-scan.ts';
 import { briefRefresh, briefRefreshSweep } from './definitions/brief-refresh.ts';
@@ -241,6 +250,13 @@ export const registry = createRegistry([
   importFile,
   systemDataOpsEvaluate,
   corpusPoll,
+  corpusBulkImport,
+  corpusHfImport,
+  corpusRedact,
+  corpusSegment,
+  corpusEnrich,
+  corpusEmbed,
+  corpusOcr,
   causelistPoll,
   boardPoll,
   noticesPoll,
@@ -261,6 +277,8 @@ export const registry = createRegistry([
   reminderEvening,
   reminderMorning,
   reminderOutcomeMissing,
+  onboardingNudge,
+  captchaBulkTick,
 ] as const);
 
 export type JobMap = RegistryMap<
@@ -323,6 +341,13 @@ export type JobMap = RegistryMap<
     typeof importFile,
     typeof systemDataOpsEvaluate,
     typeof corpusPoll,
+    typeof corpusBulkImport,
+    typeof corpusHfImport,
+    typeof corpusRedact,
+    typeof corpusSegment,
+    typeof corpusEnrich,
+    typeof corpusEmbed,
+    typeof corpusOcr,
     typeof causelistPoll,
     typeof boardPoll,
     typeof noticesPoll,
@@ -343,6 +368,8 @@ export type JobMap = RegistryMap<
     typeof reminderEvening,
     typeof reminderMorning,
     typeof reminderOutcomeMissing,
+    typeof onboardingNudge,
+    typeof captchaBulkTick,
   ]
 >;
 export type JobName = keyof JobMap;

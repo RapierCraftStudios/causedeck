@@ -7,6 +7,7 @@ export {
   type ActivationChannel,
   type ActivationStep,
 } from './activation.ts';
+export { learnProgress } from './learn-progress.ts';
 export { adapterHealthSummary, adapterParseRun, adapterVersion } from './adapters.ts';
 export {
   aiCall,
@@ -106,7 +107,33 @@ export {
   type FlagChangeRequestStatus,
 } from './flags.ts';
 export { fetchLog } from './fetch-log.ts';
-export { judgment, type JudgmentPageText, type JudgmentProvenance } from './corpus.ts';
+export {
+  CORPUS_BULK_DATASETS,
+  CORPUS_IMPORT_STATUSES,
+  CORPUS_MASK_REQUEST_STATUSES,
+  JUDGMENT_OUTCOMES,
+  JUDGMENT_PINPOINT_STATES,
+  JUDGMENT_SEGMENT_ROLES,
+  corpusImportCursor,
+  corpusMaskRequest,
+  corpusOcrCall,
+  corpusOcrQueue,
+  judgment,
+  judgmentCitationRef,
+  judgmentCnrAlias,
+  judgmentSegment,
+  judgmentStatuteRef,
+  judgmentTag,
+  type CorpusBulkDataset,
+  type CorpusImportStatus,
+  type CorpusMaskRequestStatus,
+  type JudgmentOutcome,
+  type JudgmentOutcomeAnchor,
+  type JudgmentPageText,
+  type JudgmentPinpointState,
+  type JudgmentProvenance,
+  type JudgmentSegmentRole,
+} from './corpus.ts';
 export {
   NEWS_EXCERPT_MAX,
   NEWS_FORUMS,
@@ -235,6 +262,7 @@ export {
   hearing,
   listing,
   obligation,
+  obligationClerkView,
   order,
   task,
   type ObligationClosedReasonType,
@@ -343,6 +371,7 @@ export {
   NOTICE_MATCH_REASONS,
   notice,
   noticeHoliday,
+  noticeVacation,
   noticeKind,
   noticeMatch,
   type NoticeKind,
@@ -415,3 +444,4 @@ export {
 export { reminderDispatch, REMINDER_KINDS, type ReminderKind } from './reminder.ts';
 export { attentionSnooze, ATTENTION_SNOOZE_RULES, type AttentionSnoozeRule } from './attention.ts';
 export { contextTestResult, loadPulse, povPrefs, preparednessRating } from './proof-of-value.ts';
+export { statuteAct, statuteSection, statuteSectionVersion } from './statutes.ts';

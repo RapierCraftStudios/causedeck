@@ -47,6 +47,9 @@ export type Messages = {
       settings: string;
     };
     enquiries: string;
+    import: string;
+    research: string;
+    copilot: string;
   };
   palette: {
     title: string;
@@ -198,8 +201,7 @@ export type Messages = {
     permissionDenied: {
       title: string;
       message: string;
-      requestAccess: string;
-      requestAccessSoon: string;
+      askOwner: string;
     };
     permission: {
       ownersOnly: string;
@@ -229,8 +231,12 @@ export type Messages = {
       noMatches: string;
       current: string;
       create: string;
-      join: string;
       switching: string;
+      join: string;
+      joinLabel: string;
+      joinPlaceholder: string;
+      joinSubmit: string;
+      joinInvalid: string;
     };
     userMenu: {
       label: string;
@@ -260,8 +266,8 @@ export type Messages = {
       title: string;
       voice: string;
       file: string;
+      hint: string;
       paste: string;
-      soon: string;
     };
     sheet: {
       close: string;
@@ -295,6 +301,25 @@ export type Messages = {
       error: string;
       busy: string;
       back: string;
+    };
+    pasteText: {
+      title: string;
+      description: string;
+      label: string;
+      placeholder: string;
+      save: string;
+      saved: string;
+      another: string;
+      done: string;
+      close: string;
+      offline: string;
+      privacy: string;
+      errors: {
+        forbidden: string;
+        channelOff: string;
+        tooLong: string;
+        generic: string;
+      };
     };
   };
   auth: {
@@ -902,6 +927,10 @@ export type Messages = {
           label: string;
           description: string;
         };
+        onboardingNudge: {
+          label: string;
+          description: string;
+        };
       };
       mandatory: string;
       lockedLabel: string;
@@ -987,7 +1016,6 @@ export type Messages = {
     title: string;
     description: string;
     loading: string;
-    comingSoon: string;
     permissionDenied: string;
     error: {
       title: string;
@@ -1130,6 +1158,7 @@ export type Messages = {
       unsupported: string;
       forbidden: string;
       offline: string;
+      demo: string;
       generic: string;
     };
   };
@@ -1650,6 +1679,7 @@ export type Messages = {
       nav: {
         profile: string;
         security: string;
+        learn: string;
         danger: string;
       };
       loading: string;
@@ -1686,6 +1716,34 @@ export type Messages = {
       security: {
         title: string;
         description: string;
+      };
+      learn: {
+        title: string;
+        description: string;
+        progress: string;
+        listLabel: string;
+        note: string;
+        status: {
+          done: string;
+          pending: string;
+        };
+        markDone: string;
+        markUndone: string;
+        markDoneLabel: string;
+        markUndoneLabel: string;
+        toast: {
+          done: string;
+          undone: string;
+          failed: string;
+        };
+        modules: {
+          'court-day-practice': string;
+          'reading-cause-lists': string;
+          'listings-and-mentions': string;
+          'filing-and-defect-cures': string;
+          'limitation-basics': string;
+          'using-the-os': string;
+        };
       };
       passkeys: {
         title: string;
@@ -2843,6 +2901,7 @@ export type Messages = {
       };
       marker: {
         label: string;
+        placeholder: string;
         set: string;
         clear: string;
         invalid: string;
@@ -3015,6 +3074,16 @@ export type Messages = {
       title: string;
       hint: string;
     };
+    timeline: {
+      title: string;
+      hint: string;
+      proceeding: string;
+      listingDelay: string;
+      disposalTime: string;
+      basedOn: string;
+      narrowedToStage: string;
+      minimum: string;
+    };
   };
   matters: {
     metaTitle: string;
@@ -3138,6 +3207,7 @@ export type Messages = {
         people: string;
         documents: string;
         research: string;
+        copilot: string;
         memory: string;
       };
       status: {
@@ -4597,6 +4667,7 @@ export type Messages = {
       facts: string;
       versions: string;
       precedents: string;
+      authorities: string;
     };
     actions: {
       title: string;
@@ -4604,6 +4675,7 @@ export type Messages = {
       showFacts: string;
       showVersions: string;
       showPrecedents: string;
+      showAuthorities: string;
     };
     checks: {
       citations: {
@@ -4613,6 +4685,20 @@ export type Messages = {
         jump: string;
         blocked: string;
         acknowledge: string;
+        reason: {
+          unresolved: string;
+          unknown: string;
+          resolver_unavailable: string;
+          throttled: string;
+          ambiguous: string;
+          title_mismatch: string;
+          title_missing: string;
+          unsupported: string;
+          quote_not_found: string;
+          pinpoint_not_found: string;
+          section_not_found: string;
+        };
+        openSource: string;
       };
       consistency: {
         notRun: string;
@@ -4718,6 +4804,44 @@ export type Messages = {
           ambiguous: string;
         };
       };
+    };
+    authorityDrawer: {
+      title: string;
+      hint: string;
+      noBlock: string;
+      find: string;
+      findAgain: string;
+      loading: string;
+      empty: string;
+      aiBlocked: string;
+      error: string;
+      limit: string;
+      retry: string;
+      denied: string;
+      offline: string;
+      untitled: string;
+      source: string;
+      openSource: string;
+      para: string;
+      page: string;
+      insert: string;
+      inserting: string;
+      inserted: string;
+      saveFirst: string;
+      insertConflict: string;
+      insertFailed: string;
+    };
+    copilotInsert: {
+      insert: string;
+      draft: string;
+      after: string;
+      confirm: string;
+      cancel: string;
+      inserting: string;
+      inserted: string;
+      openDraft: string;
+      conflict: string;
+      failed: string;
     };
   };
   calendar: {
@@ -5056,6 +5180,7 @@ export type Messages = {
       submit: string;
       saved: string;
       kept: string;
+      handedToImport: string;
       unrecognisedSender: string;
       unrecognisedSenderCopy: string;
     };
@@ -5357,6 +5482,7 @@ export type Messages = {
       courtBoard: string;
       statusOrder: string;
       digestEndOfDay: string;
+      onboardingNudge: string;
     };
     unlink: string;
     unlinked: string;
@@ -5508,6 +5634,256 @@ export type Messages = {
       unpin: string;
       pinned: string;
       pinHint: string;
+    };
+    search: {
+      metaTitle: string;
+      title: string;
+      intro: string;
+      denied: string;
+      queryLabel: string;
+      queryPlaceholder: string;
+      submit: string;
+      searching: string;
+      error: string;
+      usage: string;
+      usageUnlimited: string;
+      filters: {
+        heading: string;
+        hint: string;
+        none: string;
+        remove: string;
+        statute: string;
+        alsoIn: string;
+        inForce: string;
+        level: string;
+        outcome: string;
+        court: string;
+        from: string;
+        to: string;
+        addHeading: string;
+        choose: string;
+        subjectLabel: string;
+        statuteLabel: string;
+        sectionLabel: string;
+        courtLabel: string;
+        levelLabel: string;
+        outcomeLabel: string;
+        fromLabel: string;
+        toLabel: string;
+        add: string;
+      };
+      levels: {
+        supreme_court: string;
+        high_court: string;
+        other: string;
+      };
+      outcomes: {
+        allowed: string;
+        partly_allowed: string;
+        dismissed: string;
+        remanded: string;
+        disposed: string;
+        unknown: string;
+      };
+      roles: {
+        header: string;
+        facts: string;
+        issues: string;
+        arguments: string;
+        reasoning: string;
+        decision: string;
+        other: string;
+      };
+      results: {
+        heading: string;
+        count: string;
+        empty: string;
+        maskedTitle: string;
+        citedBy: string;
+        notCited: string;
+        page: string;
+        pages: string;
+        openPdf: string;
+        decided: string;
+        outcome: string;
+      };
+      answer: {
+        button: string;
+        working: string;
+        heading: string;
+        none: string;
+        verified: string;
+        unsupported: string;
+        failed: string;
+        hint: string;
+      };
+      matter: {
+        button: string;
+        hint: string;
+        failed: string;
+      };
+      subjects: {
+        medical_negligence: string;
+        consumer: string;
+        rent_control: string;
+        motor_accident_claims: string;
+        ndps: string;
+        bail: string;
+        arbitration: string;
+        ibc: string;
+        service: string;
+        criminal_appeal: string;
+        cheque_dishonour: string;
+        land_acquisition: string;
+        family_matrimonial: string;
+        property_title: string;
+        tax: string;
+        labour_industrial: string;
+        constitutional_writ: string;
+        company: string;
+        intellectual_property: string;
+        environment: string;
+      };
+    };
+    copilot: {
+      metaTitle: string;
+      title: string;
+      intro: string;
+      matterIntro: string;
+      denied: string;
+      questionLabel: string;
+      questionPlaceholder: string;
+      submit: string;
+      asking: string;
+      error: string;
+      usage: string;
+      usageUnlimited: string;
+      aiOff: string;
+      noAuthority: string;
+      claimsTitle: string;
+      unsupportedTitle: string;
+      notVerified: string;
+      record: string;
+      kind: {
+        fact: string;
+        doc: string;
+        seg: string;
+      };
+      pinpoint: {
+        page: string;
+        paragraph: string;
+      };
+      followUpPlaceholder: string;
+      composerHint: string;
+      searching: string;
+      searchingCorpus: string;
+      planLimit: string;
+      retry: string;
+      offline: string;
+      cite: string;
+      thread: {
+        label: string;
+        you: string;
+        copilot: string;
+      };
+      suggestions: {
+        title: string;
+        description: string;
+        corpusBail: string;
+        corpusAnticipatoryBail: string;
+        corpusWrit: string;
+        matterFacts: string;
+        matterFactsOf: string;
+        nextDate: string;
+        stage: string;
+        matterOrders: string;
+        matterAuthority: string;
+      };
+      sources: {
+        title: string;
+        description: string;
+        empty: string;
+        open: string;
+        close: string;
+        show: string;
+        notVerified: string;
+      };
+      reason: {
+        unknown_source: string;
+        quote_not_found: string;
+      };
+      context: {
+        label: string;
+        stage: string;
+        nextDate: string;
+      };
+    };
+    statutes: {
+      metaTitle: string;
+      title: string;
+      intro: string;
+      navLink: string;
+      back: string;
+      backToSearch: string;
+      denied: string;
+      queryLabel: string;
+      queryPlaceholder: string;
+      submit: string;
+      prompt: string;
+      error: string;
+      empty: string;
+      resultsHeading: string;
+      resultsCount: string;
+      hit: string;
+      section: {
+        metaTitle: string;
+        title: string;
+        textHeading: string;
+        inForce: string;
+        notInForceSince: string;
+        noText: string;
+        syntheticLabel: string;
+        publicDomainLabel: string;
+      };
+      history: {
+        heading: string;
+        range: string;
+        current: string;
+        amendedBy: string;
+        empty: string;
+      };
+      counterpart: {
+        heading: string;
+        link: string;
+        none: string;
+      };
+      authorities: {
+        heading: string;
+        empty: string;
+        maskedTitle: string;
+        page: string;
+        decided: string;
+        openPdf: string;
+      };
+    };
+    reader: {
+      metaTitle: string;
+      untitled: string;
+      maskedTitle: string;
+      back: string;
+      citation: string;
+      caseNumbers: string;
+      court: string;
+      decided: string;
+      bench: string;
+      anonymised: string;
+      page: string;
+      cited: string;
+      downloadPdf: string;
+      noPdf: string;
+      notFound: string;
+      notFoundHint: string;
+      denied: string;
     };
   };
   settingsResearch: {
@@ -6227,7 +6603,6 @@ export type Messages = {
       title: string;
       copy: string;
       action: string;
-      soon: string;
     };
     receipt: {
       title: string;
@@ -6884,6 +7259,7 @@ export type Messages = {
     offline: {
       banner: string;
       queued: string;
+      queueFailed: string;
       conflict: {
         title: string;
         server: string;
@@ -7103,6 +7479,19 @@ export type Messages = {
       back: string;
     };
     loading: string;
+    index: {
+      title: string;
+      description: string;
+      today: string;
+      tomorrow: string;
+      dayAfter: string;
+      noListings: string;
+      allEmpty: string;
+      allEmptyHint: string;
+      openCalendar: string;
+      itemLabel: string;
+      hallLabel: string;
+    };
   };
   continuity: {
     handover: {

@@ -19,8 +19,16 @@ export const CORE_DOMAIN_DEPENDENCIES = Object.freeze({
   shares: Object.freeze(['briefs', 'matter-graph', 'activation', 'workspaces']),
   matters: Object.freeze(['workspaces', 'audit']),
   // Court layer (#34): forum catalogue reads and custom forums; role settings through workspaces.
-  // The KHC cause-list watch (#482) stages proposals through automation and the import matcher.
-  court: Object.freeze(['workspaces', 'automation', 'import', 'matter-graph', 'sources']),
+  // The KHC cause-list watch (#482) stages proposals through automation and the import matcher; while
+  // its source is uncleared it reads contributed copies through network (#594).
+  court: Object.freeze([
+    'workspaces',
+    'automation',
+    'import',
+    'matter-graph',
+    'sources',
+    'network',
+  ]),
   // Court-day display-board tracking (#493): the board source's clearance through sources. The court
   // day (#58) reads roles through workspaces, audits the hall marker through audit and wraps the
   // canonical next-date proposal and conflict view of matter-graph (imports `index.ts` only).
@@ -100,8 +108,9 @@ export const CORE_DOMAIN_DEPENDENCIES = Object.freeze({
   // engine's `new_matter` proposals, audit events and membership roles.
   intake: Object.freeze(['audit', 'automation', 'conflicts', 'workspaces']),
   // Demo mode (#93): enter and reset the two sample workspaces; the reset audits through audit. The
-  // `is_demo` guard other domains call lives in `shared`, so they never import this domain.
-  demo: Object.freeze(['audit']),
+  // `is_demo` guard other domains call lives in `shared`, so they never import this domain. The demo
+  // corpus seed embeds with the configured embedder through ai (`embedProviderFromEnv`, #1198).
+  demo: Object.freeze(['audit', 'ai']),
   // Client status links (#88, ADR 0050): flag-gated authored links; prefill reads an outward draft through its index.
   'status-links': Object.freeze(['workspaces', 'audit', 'outward']),
   // Fees (#83, ADR 0048): the member's role through workspaces, events through audit, automation-origin
@@ -123,17 +132,54 @@ export const CORE_DOMAIN_DEPENDENCIES = Object.freeze({
   // The legal news digest (#481): global items and the member's own prefs, no other domain.
   news: Object.freeze([]),
   // Citation verification (#484, D-004): resolves a neutral citation against the global `judgment`
-  // corpus; reads tables and `@causedeck/intelligence` only, no other domain.
-  citations: Object.freeze([]),
+  // corpus; reads tables and `@causedeck/intelligence` only. The corpus resolver (#1135) resolves
+  // section citations through the statutes index (`resolveSectionRef`).
+  citations: Object.freeze(['statutes']),
+  // The judgment corpus masking service (#892, D-053): applying a mask request records
+  // `corpus.mask_applied` through audit; the redaction itself lives in `@causedeck/intelligence`.
+  // Contributed order copies are read through network when no cleared fetch exists (#594).
+  corpus: Object.freeze(['audit', 'network']),
   // The court document network (#485, D-048): contributions need a cleared source through sources and
   // record their events through audit; opt-in, matter and document reads go to the tables directly.
   network: Object.freeze(['audit', 'sources']),
   // Judgment alerts (#497, D-048): member roles and role settings through workspaces; an alert is
-  // shown only if `verifyCitation` resolves its judgment (D-004), through citations.
-  research: Object.freeze(['workspaces', 'citations']),
+  // shown only if `verifyCitation` resolves its judgment (D-004), through citations. The fact-pattern
+  // search (#896) audits each search through audit, reads the plan's entitlements through billing,
+  // meters `research.searches` through usage and runs its platform-scope models through ai. The
+  // query router (#1174) resolves a typed section through the statutes index (`resolveSectionRef`).
+  research: Object.freeze([
+    'workspaces',
+    'citations',
+    'audit',
+    'billing',
+    'usage',
+    'ai',
+    'statutes',
+  ]),
+  // The grounded matter copilot (#1115): roles through workspaces, matter facts through the
+  // matter-graph index, the corpus arm through research, `copilot.asked` through audit, the Junior cap
+  // through billing and usage, and the workspace-scope gateway through ai. Per-obligation facts
+  // (#1167) through the obligations index (`queryQueue`, as the actor).
+  copilot: Object.freeze([
+    'workspaces',
+    'matter-graph',
+    'obligations',
+    'research',
+    'citations',
+    'audit',
+    'billing',
+    'usage',
+    'ai',
+  ]),
+  // Statutes (#1125): statute text, history, search and top authorities; membership through
+  // workspaces; global tables and @causedeck/intelligence (CODE_MAP) only. The `audit` edge is declared
+  // as the issue specifies, but no audit records are written.
+  statutes: Object.freeze(['workspaces', 'audit']),
   // Drafting (#768): roles through workspaces, facts through the matter-graph index, `draft.exported`
   // through audit and the narrative gateway through ai's index.
-  drafting: Object.freeze(['workspaces', 'matter-graph', 'audit', 'ai']),
+  // The corpus citation resolver through citations (pre-staged for #1136).
+  // proposeAuthorities asks through the copilot index (#1142); copilot never imports drafting.
+  drafting: Object.freeze(['workspaces', 'matter-graph', 'audit', 'ai', 'citations', 'copilot']),
   // Staff support sessions (#308): owner checks through workspaces, session events through audit.
   support: Object.freeze(['workspaces', 'audit']),
   // The business dashboard (#519): the IST month through usage's `periodStart`, FORBIDDEN through workspaces.
@@ -217,6 +263,7 @@ export const CORE_DOMAIN_DEPENDENCIES = Object.freeze({
   matching: Object.freeze(['memory']),
   // The end-of-day digest (#49) counts activity through the automation domain's public index.
   // `capture.process` builds the AI gateway for the document pipeline (#45) through ai's index.
+  // `drafting.citations.check` builds the default corpus resolver through citations (#1136).
   jobs: Object.freeze([
     'obligations',
     'attention',
@@ -247,15 +294,22 @@ export const CORE_DOMAIN_DEPENDENCIES = Object.freeze({
     'sources',
     'notices',
     'research',
+    'copilot',
     'drafting',
     'portfolio',
     'business',
     'case-watch',
+    'free-alerts',
     'webhooks',
     'status',
     'status-links',
     'demo',
+    'citations',
   ]),
+  // The free court-day alerts tier (#506): its fetch budget reads entitlements through billing and the
+  // `fetch.cost_micros` counter through usage; enrolment adds watches through case-watch and types the
+  // actor through matter-graph.
+  'free-alerts': Object.freeze(['billing', 'usage', 'case-watch', 'matter-graph']),
   // Support wrappers (#313): the owner's settings page, the shell banner and the staff request.
   // Court wrappers (#434): the roster preview from an upload and confirm-then-detect.
   runtime: Object.freeze([
@@ -270,6 +324,8 @@ export const CORE_DOMAIN_DEPENDENCIES = Object.freeze({
     'capture',
     'email-intake',
     'automation',
+    // Page image wrapper (#489): the decrypted stored image of a document page.
+    'matter-graph',
   ]),
 });
 

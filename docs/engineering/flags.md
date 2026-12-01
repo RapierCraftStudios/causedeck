@@ -23,12 +23,17 @@ Every flag is off by default and ships dark. ⚖ marks a legal-gated flag. A leg
 | `pwa.offline` | no | `KILL_PWA_OFFLINE` | #50 offline outbox, #65 offline cache |
 | `billing.razorpay` | no | `KILL_BILLING_RAZORPAY` | #28 Razorpay subscriptions, #111 Razorpay account |
 | `insights.enabled` | no | `KILL_INSIGHTS_ENABLED` | #85 insights dashboard, #966 gating; hides the `insights` route (404) and its nav entry; on for the demo workspaces (#985) |
+| `copilot.enabled` | no | `KILL_COPILOT_ENABLED` | #1115 grounded matter copilot; hides the matter and workspace `copilot` routes (404) and their nav entry; on for the demo workspaces |
 | `workspace.export` | no | `KILL_WORKSPACE_EXPORT` | #31 export service, #288 export settings page (enables `Export workspace`) |
 | `conflicts.check` | ⚖ yes | `KILL_CONFLICTS_CHECK` | #500 conflict-of-interest check on new-matter intake, counsel sign-off through #486 |
 | `intake.enquiry_log` | ⚖ yes | `KILL_INTAKE_ENQUIRY_LOG` | #87 inbound enquiry log with conflict check and no auto-reply (ADR 0047), off until counsel clears it, #117 counsel deliverables |
 | `status_links.enabled` | ⚖ yes | `KILL_STATUS_LINKS_ENABLED` | #88 advocate-authored expiring client status links (ADR 0050), off until counsel clears the wording and Rule 36 review, #117 counsel deliverables |
 | `bench_facts` | ⚖ yes | `KILL_BENCH_FACTS` | #521 factual bench card (D-050), off until counsel clears it, #118 counsel clearance |
+| `growth.free-alerts` | no | `KILL_GROWTH_FREE_ALERTS` | #506 free court-day alerts tier: discovery enrols the advocate's cases as case-status watches (free plan, up to its watch allowance) and each free workspace's delegated fetch spend is capped per IST month (`fetch.cost_micros`); runs on the mock fetch provider until the sources are cleared |
+| `growth.onboarding-nudge` | no | `KILL_GROWTH_ONBOARDING_NUDGE` | #601 `system.onboarding.nudge` job: in-app and opt-in WhatsApp reminders for unfinished setup steps; WhatsApp runs on the mock sender until the provider approves the template |
+| `captcha.bulk` | ⚖ yes | `KILL_CAPTCHA_BULK` | #492 bulk captcha scheduler (`packages/fetch/src/captcha`): runs only for a source whose registry row has `captcha_bulk_cleared` plus `captcha_bulk_approval_ref`, #118 counsel clearance. Per-host kill: `KILL_CAPTCHA_BULK_HOST_<HOST>` (host upper-cased, non-alphanumerics as `_`) |
 | `m5_playbooks` | no | `KILL_M5_PLAYBOOKS` | #81 M5 playbooks and precedent bank, #901 backend (confirmed passages only; on for the demo workspace) |
+| `adapters.workbench-fetch` | no | `KILL_ADAPTERS_WORKBENCH_FETCH` | #598 governed one-off fetch into the fixture workbench (staff-only, audited, body in memory only); mock provider until `ALTERLAB_API_KEY` is set, so enabling it plus the key is the live switch |
 
 ## Evaluation
 

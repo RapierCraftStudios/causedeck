@@ -177,6 +177,13 @@ describe('enqueue', () => {
       'import.file',
       'system.data-ops.evaluate',
       'system.corpus.poll',
+      'system.corpus.bulk-import',
+      'system.corpus.hf-import',
+      'system.corpus.redact',
+      'system.corpus.segment',
+      'system.corpus.enrich',
+      'system.corpus.embed',
+      'system.corpus.ocr',
       'system.causelist.poll',
       'system.board.poll',
       'system.notices.poll',
@@ -197,6 +204,8 @@ describe('enqueue', () => {
       'reminder.evening',
       'reminder.morning',
       'reminder.outcome-missing',
+      'system.onboarding.nudge',
+      'system.captcha-bulk.tick',
     ]);
   });
 });

@@ -38,6 +38,33 @@ export const AUDIT_ACTIONS = {
     security: true,
     description: 'Staff created or changed an external data source or flipped its kill switch',
   },
+  // The bulk judgment import (#890, D-053). Metadata holds the dataset, court and year range only.
+  'corpus.bulk_import_started': {
+    security: false,
+    description: 'Staff started the bulk import of an open judgment dataset',
+  },
+  // The Hugging Face text import (#1171, D-053). Metadata holds the config, court code, year range and budget only.
+  'corpus.hf_import_started': {
+    security: false,
+    description: 'Staff started the import of the Hugging Face judgment text dataset',
+  },
+  // A court order or request to mask a judgment was applied (#892). Metadata holds ids, status and the legal basis, never text.
+  'corpus.mask_applied': {
+    security: true,
+    description:
+      'Staff applied a mask request to a judgment: title masked, text re-redacted, caches cleared',
+  },
+  // A fact-pattern search over the judgment corpus (#896). Metadata holds ids, hashes and counts, never the query text.
+  'research.searched': {
+    security: false,
+    description: 'A member searched the judgment corpus: plan and retrieval set recorded as ids',
+  },
+  // A grounded matter copilot question (#1115). Metadata holds hashes of the question and answer and source ids, never text.
+  'copilot.asked': {
+    security: false,
+    description:
+      'A member asked the matter copilot a question: hashes of question and answer, source ids recorded',
+  },
   // The public status page's incident log (#770). Metadata holds the change and the old and new state.
   'incident.changed': {
     security: true,
@@ -226,6 +253,14 @@ export const AUDIT_ACTIONS = {
     security: true,
     description: 'An owner changed the plan or seats, or cancelled or resumed the subscription',
   },
+  'billing.checkout_started': {
+    security: true,
+    description: 'An owner started a paid subscription (upgrade from Junior)',
+  },
+  'billing.payment_method_updated': {
+    security: true,
+    description: "An owner restarted the subscription's UPI Autopay mandate",
+  },
   'billing.gstin_updated': {
     security: true,
     description: "An owner saved or cleared the workspace's GSTIN",
@@ -260,6 +295,11 @@ export const AUDIT_ACTIONS = {
   'draft.fix_applied': {
     security: false,
     description: 'A lawyer applied a consistency fix, which saved a new draft version',
+  },
+  // Authority insertion (#1142). Metadata holds ids, the version and the inserted text's sha256 only, never the quote or draft text.
+  'draft.authority.inserted': {
+    security: false,
+    description: 'A lawyer inserted a verified corpus authority, which saved a new draft version',
   },
   // Fact-check (#914). Metadata holds claim kinds, counts, the version id and the typed reason, never draft text.
   'draft.factcheck.checked': {

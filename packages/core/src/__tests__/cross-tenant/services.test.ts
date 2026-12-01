@@ -9,11 +9,15 @@ import { Writable } from 'node:stream';
 
 import type { Mailer } from '@causedeck/auth/mailer';
 import { Secret } from '@causedeck/config/env';
-import { schema, TenancyError, type Database, type Transaction } from '@causedeck/db';
+import { schema, TenancyError, withUser, type Database, type Transaction } from '@causedeck/db';
 import { seedPlans } from '@causedeck/db/seed/plans';
 import { seedForumCatalogue } from '@causedeck/db/seed/forum-catalogue';
 import { createDb, inWorkspace, testDatabaseUrls, withTestDb } from '@causedeck/db/testing';
-import { BILLING_SERVICE_TESTS, SERVICE_TESTS } from '@causedeck/db/testing/cross-tenant-registry';
+import {
+  ACTIVATION_SERVICE_TESTS,
+  BILLING_SERVICE_TESTS,
+  SERVICE_TESTS,
+} from '@causedeck/db/testing/cross-tenant-registry';
 import { buildHearing } from '@causedeck/db/testing/matter-graph-fixtures';
 import { seedTwoTenants, type TwoTenants } from '@causedeck/db/testing/two-tenants';
 import { createLogger } from '@causedeck/observability';
@@ -25,6 +29,11 @@ import { z } from 'zod';
 import { captureConfigFromProcess } from '../../capture/index.ts';
 import { TRACKED_CASE_PRICE_PAISE } from '@causedeck/billing/plans';
 
+import {
+  listCompletedLearnModules,
+  markLearnModuleDone,
+  unmarkLearnModule,
+} from '../../activation/index.ts';
 import {
   countTrackedCases,
   getTrackedCaseCharge,
@@ -39,6 +48,8 @@ import {
   recordShared,
   saveEdit,
 } from '../../outward/index.ts';
+
+import { seedCorpusJudgment, seedStatute } from './corpus-citations.fixture.ts';
 
 const THIS_FILE = 'packages/core/src/__tests__/cross-tenant/services.test.ts';
 const mailer: Mailer = { send: () => Promise.resolve() };
@@ -669,6 +680,42 @@ function draftingCases(): Record<string, (f: Fixture) => Promise<void>> {
         reason: 'B on A',
       }),
     ),
+    // Authority insertion (#1142): B on A's draft proposes and inserts nothing; A's versions, copilot
+    // usage and audit are unchanged.
+    proposeAuthorities: async (f) => {
+      const asked = () =>
+        inWorkspace(f.tx, f.a.id, (s) =>
+          s
+            .select({ id: schema.auditEvent.id })
+            .from(schema.auditEvent)
+            .where(eq(schema.auditEvent.action, 'copilot.asked')),
+        );
+      const before = await asked();
+      await denied((g, s) =>
+        core.proposeAuthorities({ db: s }, inA(g), { draftId: ids(g).draftId, blockId: 'p1' }),
+      )(f);
+      expect(await core.getUsage({ db: f.tx, workspaceId: f.a.id }, 'copilot.questions')).toBe(0);
+      expect(await asked()).toEqual(before);
+    },
+    insertAuthority: async (f) => {
+      const inserted = () =>
+        inWorkspace(f.tx, f.a.id, (s) =>
+          s
+            .select({ id: schema.auditEvent.id })
+            .from(schema.auditEvent)
+            .where(eq(schema.auditEvent.action, 'draft.authority.inserted')),
+        );
+      const before = await inserted();
+      await denied((g, s) =>
+        core.insertAuthority({ db: s }, inA(g), {
+          draftId: ids(g).draftId,
+          versionId: ids(g).versionId,
+          afterBlockId: 'p1',
+          candidateRef: { judgmentId: randomUUID(), quote: 'x', para: 1 },
+        }),
+      )(f);
+      expect(await inserted()).toEqual(before);
+    },
     // Consistency (#78): B on A's version sees nothing, stores nothing and writes no version.
     runConsistencyCheck: denied((f, s) =>
       core.runConsistencyCheck({ db: s }, inA(f), { draftVersionId: ids(f).reportVersionId }),
@@ -1009,14 +1056,25 @@ const CASES: Record<string, Case> = {
       holidayOn: '2026-12-26',
       name: 'XT listed holiday',
     });
+    // A vacation range the notice states (#650): B sees it, A does not.
+    await f.tx.insert(schema.noticeVacation).values({
+      noticeId: noticeRow?.id ?? '',
+      fromOn: '2026-12-28',
+      toOn: '2027-01-02',
+      name: 'XT winter vacation',
+    });
     const range = { forumCode, from: '2026-12-01', to: '2026-12-31' };
     const own = await core.loadCourtCalendar(f.tx, f.b.id, range);
+    expect(own.vacations).toEqual([
+      { from: '2026-12-28', to: '2027-01-02', name: 'XT winter vacation' },
+    ]);
     expect([...own.holidays]).toEqual([
       ['2026-12-25', 'XT calendar holiday'],
       ['2026-12-26', 'XT listed holiday'],
     ]);
     const other = await core.loadCourtCalendar(f.tx, f.a.id, range);
     expect([...other.holidays]).toEqual([]);
+    expect(other.vacations).toEqual([]);
   },
   pollOrders: async (f) => {
     // A watch that is not A's own (here B's) yields nothing in A: no fetch, no capture.
@@ -1936,6 +1994,43 @@ const CASES: Record<string, Case> = {
       reason: 'not_in_corpus',
     });
     expect(await aWorkspace(f)).toEqual(before);
+  },
+  // The corpus citation resolver (#1135): global reads, the same answer for A and B.
+  createCorpusResolver: async (f) => {
+    const j = await seedCorpusJudgment(f.tx);
+    const before = await aWorkspace(f);
+    const request = { normalized: j.normalizedCaseNumber, kind: 'case_number' as const };
+    const asA = await inWorkspace(f.tx, f.a.id, (s) =>
+      core.createCorpusResolver({ db: s }).resolve(request),
+    );
+    const asB = await f.asB((s) => core.createCorpusResolver({ db: s }).resolve(request));
+    expect(asA).toMatchObject({ kind: 'hits', hits: [{ sourceUrl: j.sourceUrl }] });
+    expect(asB).toEqual(asA);
+    expect(await aWorkspace(f)).toEqual(before);
+  },
+  verifyPinpoint: async (f) => {
+    const j = await seedCorpusJudgment(f.tx);
+    const before = await aWorkspace(f);
+    const query = { para: 2, quote: j.quote };
+    const asA = await inWorkspace(f.tx, f.a.id, (s) => core.verifyPinpoint(j.id, query, { db: s }));
+    const asB = await f.asB((s) => core.verifyPinpoint(j.id, query, { db: s }));
+    expect(asA).toEqual({ status: 'verified' });
+    expect(asB).toEqual(asA);
+    expect(await aWorkspace(f)).toEqual(before);
+  },
+  resolveSectionRef: async (f) => {
+    const seeded = await seedStatute(owner);
+    try {
+      const before = await aWorkspace(f);
+      const ref = { statute: seeded.statute, section: seeded.section };
+      const asA = await inWorkspace(f.tx, f.a.id, (s) => core.resolveSectionRef(ref, { db: s }));
+      const asB = await f.asB((s) => core.resolveSectionRef(ref, { db: s }));
+      expect(asA).toMatchObject({ section: '106', heading: seeded.heading });
+      expect(asB).toEqual(asA);
+      expect(await aWorkspace(f)).toEqual(before);
+    } finally {
+      await seeded.cleanup();
+    }
   },
   createWorkspace: async (f) => {
     const before = await aMembers(f);
@@ -4246,6 +4341,79 @@ const CASES: Record<string, Case> = {
       f.asB((s) => core.listRelevantJudgments(s, { workspaceId: f.b.id, userId: f.ub }, matterId)),
     );
   },
+  // fact-pattern search (#896): B naming A's workspace is denied and spends none of A's searches.
+  searchAuthorities: async (f) => {
+    await expectDenied(
+      f.asB((s) => core.searchAuthorities(s, bActsOnA(f), { query: 'surgery without consent' })),
+    );
+    expect(await core.getUsage({ db: f.tx, workspaceId: f.a.id }, 'research.searches')).toBe(0);
+  },
+  // research page reads (#1174): B naming A's workspace is denied and A's research usage is unchanged.
+  classifyResearchQuery: async (f) => {
+    await expectDenied(
+      f.asB((s) => core.classifyResearchQuery(s, bActsOnA(f), { query: '483 BNSS' })),
+    );
+    expect(await core.getUsage({ db: f.tx, workspaceId: f.a.id }, 'research.searches')).toBe(0);
+  },
+  getCorpusCoverage: async (f) => {
+    await expectDenied(f.asB((s) => core.getCorpusCoverage(s, bActsOnA(f))));
+    expect(await core.getUsage({ db: f.tx, workspaceId: f.a.id }, 'research.searches')).toBe(0);
+  },
+  getJudgmentReaderView: async (f) => {
+    await expectDenied(
+      f.asB((s) =>
+        core.getJudgmentReaderView(s, bActsOnA(f), {
+          judgmentId: '00000000-0000-4000-8000-000000000000',
+        }),
+      ),
+    );
+    expect(await core.getUsage({ db: f.tx, workspaceId: f.a.id }, 'research.searches')).toBe(0);
+  },
+  // grounded matter copilot (#1115): B naming A's workspace or matter is denied; A's usage and audit rows are unchanged.
+  askCopilot: async (f) => {
+    const matterId = f.a.rows.judgment_alert?.matterId ?? undefined;
+    const asked = () =>
+      inWorkspace(f.tx, f.a.id, (s) =>
+        s
+          .select({ id: schema.auditEvent.id })
+          .from(schema.auditEvent)
+          .where(eq(schema.auditEvent.action, 'copilot.asked')),
+      );
+    const before = await asked();
+    await expectDenied(
+      f.asB((s) =>
+        core.askCopilot(s, bActsOnA(f), {
+          question: 'surgery without consent',
+          ...(matterId === undefined ? {} : { matterId }),
+        }),
+      ),
+    );
+    expect(await core.getUsage({ db: f.tx, workspaceId: f.a.id }, 'copilot.questions')).toBe(0);
+    expect(await asked()).toEqual(before);
+  },
+  rerunAuthoritySearch: async (f) => {
+    await expectDenied(
+      f.asB((s) =>
+        core.rerunAuthoritySearch(s, bActsOnA(f), {
+          plan: {
+            query: 'surgery without consent',
+            factDescription: 'surgery without consent',
+            keywords: ['surgery'],
+            subjectAreas: [],
+            statutes: [],
+            courts: [],
+            courtLevel: null,
+            dateFrom: null,
+            dateTo: null,
+            outcome: null,
+            offenceDate: null,
+            planner: 'heuristic',
+          },
+        }),
+      ),
+    );
+    expect(await core.getUsage({ db: f.tx, workspaceId: f.a.id }, 'research.searches')).toBe(0);
+  },
   // research notes and provider templates (#80): B on A's matter or workspace is denied; A's rows are unchanged.
   listNotes: async (f) => {
     await expectDenied(f.asB((s) => core.listNotes(s, bActsOnA(f), aNote(f).matterId)));
@@ -4373,7 +4541,7 @@ const CASES: Record<string, Case> = {
     // Global notices only: no record names a workspace, and the seeded personal-class sources give none.
     const notices = await f.asB((s) => core.listPublicNotices(s, {}));
     expect(JSON.stringify(notices)).not.toContain(f.a.id);
-    expect(notices.every((n) => n.sourceLicense.length > 0 && n.provenance.sourceId !== '')).toBe(
+    expect(notices.every((n) => !Number.isNaN(n.asOf.getTime()) && !('provenance' in n))).toBe(
       true,
     );
   },
@@ -4948,6 +5116,51 @@ describe('cross-tenant tracked-case metering: ub on workspace B against A', () =
       expect(naming.chargePaise).toBe(0);
       // A is untouched and still counts its own.
       expect(await inWorkspace(tx, aId, (s) => countTrackedCases(s, aId))).toBe(aSeeded + 5);
+    });
+  });
+});
+
+// Practice-school progress (#703) lives in the `@causedeck/core/activation` subpath; it is
+// registered in ACTIVATION_SERVICE_TESTS. `learn_progress` is keyed by user (FORCE RLS on
+// app.user_id), so user B sees and changes nothing of user A's progress.
+describe('cross-tenant practice-school progress: ub against ua', () => {
+  it('has a registry entry for each service tested here', () => {
+    expect(Object.keys(ACTIVATION_SERVICE_TESTS).sort()).toEqual([
+      'listCompletedLearnModules',
+      'markLearnModuleDone',
+      'unmarkLearnModule',
+    ]);
+  });
+
+  it("lists, marks and un-marks only the caller's own progress, and A is unchanged", async () => {
+    await withTestDb(async (tx) => {
+      const seeded = await seedTwoTenants(tx);
+      const a = { userId: seeded.ua };
+      const b = { userId: seeded.ub };
+      await markLearnModuleDone(tx, { ...a, slug: 'limitation-basics' });
+      await markLearnModuleDone(tx, { ...a, slug: 'court-day-practice' });
+      const before = await listCompletedLearnModules(tx, a);
+      expect(before.map((e) => e.slug)).toEqual(['court-day-practice', 'limitation-basics']);
+
+      // B sees nothing of A's, and writing B's own rows leaves A's list alone.
+      expect(await listCompletedLearnModules(tx, b)).toEqual([]);
+      expect(await markLearnModuleDone(tx, { ...b, slug: 'limitation-basics' })).toBe(true);
+      expect((await listCompletedLearnModules(tx, b)).map((e) => e.slug)).toEqual([
+        'limitation-basics',
+      ]);
+      // Un-marking as B removes only B's row; A still has hers.
+      expect(await unmarkLearnModule(tx, { ...b, slug: 'limitation-basics' })).toBe(true);
+      expect(await unmarkLearnModule(tx, { ...b, slug: 'court-day-practice' })).toBe(false);
+      expect(await listCompletedLearnModules(tx, a)).toEqual(before);
+
+      // Inside B's scope the table itself shows no row of A's, and a row for A cannot be forged.
+      const seen = await withUser(tx, b, (s) => s.select().from(schema.learnProgress));
+      expect(seen.some((row) => row.userId === seeded.ua)).toBe(false);
+      await expect(
+        withUser(tx, b, (s) =>
+          s.insert(schema.learnProgress).values({ userId: seeded.ua, moduleSlug: 'using-the-os' }),
+        ),
+      ).rejects.toBeDefined();
     });
   });
 });

@@ -10,7 +10,7 @@
 // Nothing else is stored: no list body, no advocates, no judges. Counts only are returned.
 import { schema, withWorkspace, type Database, type Transaction } from '@causedeck/db';
 import { isEnabled } from '@causedeck/flags';
-import { and, eq, sql } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 
 import { invalid } from '../shared/errors.ts';
 
@@ -166,5 +166,5 @@ export async function maskCauseListParties(
   const rows = await deps.db.execute<{ purged: number }>(
     sql`select app_cause_list_party_purge(${input.sourceId}, ${matchKey}) as purged`,
   );
-  return { purged: Number(rows[0]?.purged ?? 0) };
+  return { purged: rows[0]?.purged ?? 0 };
 }

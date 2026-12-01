@@ -26,3 +26,6 @@ The reported failure (`turbo: command not found`, exit 127) is a host tooling ga
 
 ### Re-check 2
 `turbo` still missing (exit 127, host tooling). Direct `tsc --noEmit` in packages/core: no errors; G1 32/32 pass; eslint clean. No code change.
+
+### Re-check 3
+`turbo` still missing (exit 127, host tooling). Direct `tsc --noEmit` in packages/core: no errors. G1: one run hit the known audit flake (1 failed/31 passed), rerun 32/32 pass. No code change.

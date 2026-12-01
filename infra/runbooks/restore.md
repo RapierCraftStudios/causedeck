@@ -60,16 +60,44 @@ Backups are encrypted client-side with WAL-G libsodium. Without the key, `wal-pu
 `backup-fetch` and `wal-fetch` fail, so a stolen bucket is unreadable. The replica adds server-side encryption (SSE-S3, or SSE-KMS when
 `REPLICA_SSE_KMS_KEY` is set); WAL stays libsodium ciphertext end to end.
 
-- The key is a 32-byte hex file. It is never in an env file, an image or the data volume.
+- The key is a file of exactly 64 hex characters (32 bytes, hex encoded): `openssl rand -hex 32`, matching
+  `WALG_LIBSODIUM_KEY_TRANSFORM=hex`. Raw bytes make every `wal-push` panic. It is never in an env file, an image or the data volume.
 - On the host it exists only on tmpfs (`/run/causedeck/walg.key`, 0440), written at boot from
   sealed custody; compose passes it to `postgres` and `backup` as a secret (`WALG_KEY_FILE`).
 - Custody copies live off host: two sealed copies held by two named people (password manager
   vault plus an offline printout in a safe). Losing every copy makes every backup unrecoverable.
+- Boot guard: the postgres image runs `walg-preflight.sh` first and refuses to start when the key does
+  not match the transform (hex: 64 hex characters; base64: 32 bytes decoded; none: 32 raw bytes).
+  The message names the file, the transform and the format, never the key. An empty or `/dev/null`
+  key also refuses, unless `WALG_DISABLED=1` (CI smoke only): then `archive_command` is `/bin/true`,
+  a loud log line says there are no backups, and `walg-wal-push-check.sh` reports "archiving
+  disabled". A failing archive keeps WAL without limit, so never leave a broken key running.
 - Rotation: generate a new key, deploy it, take a new base backup, keep the old key until the last
   backup made with it has aged out (14 days plus the 8 weekly backups, so 8 weeks), then destroy it.
 - Access: archiver credentials are write-only, `backup` (maintenance) lists, puts and deletes,
   restore uses separate read-only credentials. Buckets are never public; access logging is the
   audit stack (#102).
+
+## Timers (#1207)
+
+Staging and prod install the same units from `infra/systemd/`:
+
+```sh
+sudo cp infra/systemd/causedeck-walg-*.{service,timer} /etc/systemd/system/
+# edit WorkingDirectory and the env file path in the .service files, then:
+sudo systemctl daemon-reload
+sudo systemctl enable --now causedeck-walg-archive-check.timer causedeck-walg-basebackup.timer
+```
+
+| Unit                                 | Schedule                    | Runs                     |
+| ------------------------------------ | --------------------------- | ------------------------ |
+| `causedeck-walg-archive-check.timer` | every minute                | `walg-wal-push-check.sh` |
+| `causedeck-walg-basebackup.timer`    | 01:00 IST daily (19:30 UTC) | `walg-basebackup.sh`     |
+
+The archive check exits 1 (and publishes `status/archive.json` with `ok:false`) when failures follow
+the last success for more than `WALG_ARCHIVE_FAIL_MINUTES` (default 10), when `archived_count` is
+still 0 ten minutes after start, or when `pg_wal` exceeds `PG_WAL_ALERT_GB` (default 20). Check
+`systemctl list-timers 'causedeck-walg-*'` after install.
 
 ## Alert thresholds (wired by #102)
 

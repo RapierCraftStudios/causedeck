@@ -1,0 +1,13 @@
+[Unit]
+Description=CauseDeck WAL-G archive health check (#101, #1207)
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+# Install: copy infra/systemd/causedeck-walg-*.{service,timer} to /etc/systemd/system/, set
+# WorkingDirectory to the checkout's infra/docker and EnvironmentFile to the stack env file.
+WorkingDirectory=/opt/causedeck/infra/docker
+EnvironmentFile=/opt/causedeck/env/stack.env
+ExecStart=/usr/bin/docker compose -f compose.prod.yml --env-file /opt/causedeck/env/stack.env --profile backup run --rm backup walg-wal-push-check.sh
+TimeoutStartSec=120

@@ -231,6 +231,8 @@ describe('backup services (#101)', () => {
       assert.match(services[name], /WALG_LIBSODIUM_KEY_TRANSFORM: hex/);
     }
     assert.doesNotMatch(compose, /WALG_LIBSODIUM_KEY:/);
+    assert.match(services.postgres, /WALG_DISABLED: \$\{WALG_DISABLED:-0\}/);
+    assert.match(compose, /exactly 64 hex characters/);
   });
 
   it('versions and locks down the wal and ops buckets', () => {

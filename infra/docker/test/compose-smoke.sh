@@ -50,7 +50,10 @@ cp "$ROOT/infra/docker/env/prod.env.example" "$ENV_FILE"
   echo "BILLING_SUPPLIER_GSTIN=29ABCDE1234F1Z5"
   echo "SARVAM_NO_TRAINING_CONFIRMED=true"
   echo "CLOCK_DRIFT_REFERENCE_URL="
+  echo "WALG_KEY_FILE=$WORK/walg.key"
 } >>"$ENV_FILE"
+# A valid WAL-G key (64 hex characters, matching the hex transform), readable by the container user.
+openssl rand -hex 32 >"$WORK/walg.key"; chmod 0644 "$WORK/walg.key"
 # Later assignments win when the file is sourced, but compose's env parser keeps the LAST value too.
 export CAUSEDECK_ENV_FILE="$ENV_FILE"
 
@@ -103,6 +106,24 @@ psql_su() { compose exec -T postgres psql -v ON_ERROR_STOP=1 -U causedeck -d cau
 [ "$(psql_su -c 'show archive_mode')" = "on" ] || fail "archive_mode is not on"
 psql_su -c 'show archive_command' | grep -q 'wal-g wal-push' || fail "archive_command is not WAL-G"
 compose exec -T postgres wal-g --version >/dev/null || fail "wal-g binary missing"
+echo "smoke: wal-push reaches MinIO (archived_count > 0 after pg_switch_wal)"
+psql_su -c "select pg_logical_emit_message(true, 'smoke', ''), pg_switch_wal()" >/dev/null
+archived=0
+for _ in $(seq 1 30); do
+  archived="$(psql_su -c 'select archived_count from pg_stat_archiver')"
+  [ "$archived" -gt 0 ] && break
+  sleep 2
+done
+[ "$archived" -gt 0 ] || fail "wal-push never succeeded (archived_count=$archived)"
+echo "smoke: key preflight (raw key refuses, WALG_DISABLED=1 with the /dev/null default boots as a no-op)"
+PG_IMAGE_REF="ghcr.io/$IMAGE_ORG/causedeck-postgres:sha-$GIT_SHA"
+preflight() { docker run --rm --entrypoint sh "$@" "$PG_IMAGE_REF" /usr/local/bin/walg-preflight.sh >/dev/null 2>&1; }
+head -c 32 /dev/urandom >"$WORK/raw.key"; chmod 0644 "$WORK/raw.key"
+! preflight -v "$WORK/raw.key:/k:ro" -e WALG_LIBSODIUM_KEY_PATH=/k -e WALG_LIBSODIUM_KEY_TRANSFORM=hex \
+  || fail "preflight accepted a raw key with transform hex"
+rc=0; preflight -e WALG_LIBSODIUM_KEY_PATH=/dev/null -e WALG_DISABLED=1 || rc=$?
+[ "$rc" = 10 ] || fail "preflight with WALG_DISABLED=1 exited $rc, expected 10"
+! preflight -e WALG_LIBSODIUM_KEY_PATH=/dev/null || fail "preflight accepted an empty key without WALG_DISABLED"
 compose exec -T postgres psql -U causedeck -d causedeck -tA -c 'create extension if not exists vector' >/dev/null
 
 echo "smoke: RLS (app role is not the owner and sees nothing across workspaces)"

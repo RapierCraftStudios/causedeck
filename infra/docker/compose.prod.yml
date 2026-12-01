@@ -23,9 +23,13 @@ networks:
 
 # WAL-G libsodium encryption key (#101). The file lives OUTSIDE the data volume and the image:
 # materialise it at boot from sealed custody onto tmpfs (e.g. /run/causedeck/walg.key, 0440, group
-# of the postgres container user) and point WALG_KEY_FILE at it. The /dev/null default only lets
-# the stack boot without backups (CI smoke): wal-g refuses an empty key, so WAL is never archived
-# unencrypted. Custody and rotation: infra/runbooks/restore.md.
+# of the postgres container user) and point WALG_KEY_FILE at it. FORMAT: exactly 64 hex characters
+# (WALG_LIBSODIUM_KEY_TRANSFORM=hex), generate with `openssl rand -hex 32`; 32 raw bytes make every
+# wal-push panic. The postgres image checks this at boot (walg-preflight.sh) and refuses to start
+# on a mismatch. WAL is never archived unencrypted, and a failing archive keeps WAL WITHOUT LIMIT
+# (pg_wal grows until the disk is full), so never run with archiving broken. The /dev/null default
+# only boots in CI with WALG_DISABLED=1 (archive_command becomes a no-op, no backups); without that
+# flag an empty key refuses to start. Custody and rotation: infra/runbooks/restore.md.
 secrets:
   walg_key:
     file: ${WALG_KEY_FILE:-/dev/null}
@@ -270,6 +274,8 @@ services:
       AWS_REGION: ${S3_REGION:-ap-south-1}
       WALG_LIBSODIUM_KEY_PATH: /run/secrets/walg_key
       WALG_LIBSODIUM_KEY_TRANSFORM: hex
+      # CI smoke only: 1 turns archive_command into a no-op (loud log); see walg-preflight.sh.
+      WALG_DISABLED: ${WALG_DISABLED:-0}
     secrets: [walg_key]
     volumes:
       - pgdata:/var/lib/postgresql/data
@@ -365,6 +371,7 @@ services:
   # Backups (#101), one-shots run by systemd timers (infra/runbooks/restore.md):
   #   docker compose --profile backup run --rm backup walg-wal-push-check.sh   (every minute)
   #   docker compose --profile backup run --rm backup walg-basebackup.sh        (nightly)
+  # Install the timers from infra/systemd/ (causedeck-walg-*.timer); see infra/runbooks/restore.md.
   # Same image as postgres (wal-g, psql, curl). The data volume is mounted read-only. It joins
   # `edge` only to publish status to the ops bucket and reach off-host storage; it holds no port.
   backup:
@@ -393,6 +400,8 @@ services:
       WALG_LIBSODIUM_KEY_PATH: /run/secrets/walg_key
       WALG_LIBSODIUM_KEY_TRANSFORM: hex
       ALLOW_LOCAL_ENDPOINTS: ${ALLOW_LOCAL_ENDPOINTS:-1}
+      WALG_ARCHIVE_FAIL_MINUTES: ${WALG_ARCHIVE_FAIL_MINUTES:-10}
+      PG_WAL_ALERT_GB: ${PG_WAL_ALERT_GB:-20}
       BACKUP_RETAIN_DAILY: ${BACKUP_RETAIN_DAILY:-14}
       BACKUP_RETAIN_WEEKLY: ${BACKUP_RETAIN_WEEKLY:-8}
       OPS_ENDPOINT: ${WALG_AWS_ENDPOINT:-http://minio:9000}

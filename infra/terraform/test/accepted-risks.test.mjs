@@ -24,3 +24,21 @@ test('every cited T-INFRA id is in the register', () => {
     assert.ok(doc.includes(`| ${id} |`), `${id} missing from register`);
   }
 });
+
+test('every tflint-ignore is documented in the register', () => {
+  const ignores = execFileSync(
+    'grep',
+    ['-rn', '--include=*.tf', ['tflint', 'ignore'].join('-'), 'infra/terraform'],
+    { encoding: 'utf8' },
+  )
+    .trim()
+    .split('\n');
+  assert.equal(ignores.length, 3);
+  for (const l of ignores) {
+    const file = l
+      .split(':')[0]
+      .replace('infra/terraform/modules/', '')
+      .replace(/\/(variables)\.tf$/, '/$1.tf');
+    assert.ok(doc.includes(file), `${file} missing from register`);
+  }
+});

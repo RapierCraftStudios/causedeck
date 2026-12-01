@@ -15,17 +15,20 @@ import type { PgBoss } from 'pg-boss';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
-import { ensureQueue } from '../worker.ts';
-
-import { sleep, startTestWorker, stopTestWorkers, uniqueName, waitFor } from './helpers.ts';
+import {
+  installQueues,
+  sleep,
+  startTestWorker,
+  stopTestWorkers,
+  uniqueName,
+  waitFor,
+} from './helpers.ts';
 
 let producer: PgBoss;
 
 beforeAll(async () => {
   // Producers connect as the app role: this also proves the pgboss grants from the migration.
-  const owner = await startTestWorker([]);
-  for (const def of registry.definitions) await ensureQueue(owner.boss, def);
-  await owner.stop(1000);
+  await installQueues(registry.definitions);
   producer = createProducer(testDatabaseUrls().app);
   await producer.start();
 });

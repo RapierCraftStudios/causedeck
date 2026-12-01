@@ -1,6 +1,7 @@
-// The pg-boss worker (spike §1, §3.2). It owns the `pgboss` schema: it connects as the schema owner,
-// lets pg-boss migrate, creates one queue and one `<name>__dlq` per registered job, and runs every
-// handler through `runJob`. Producers enqueue as the app role (`@causedeck/core/jobs`).
+// The pg-boss worker (spike §1, §3.2). It runs as the app role (#1161): pg-boss starts with
+// `migrate: false` and never issues DDL. The `pgboss` schema and one queue plus one `<name>__dlq`
+// per registered job are installed beforehand by `scripts/install-pgboss.ts` as the owner (the
+// `migrate` service). Every handler runs through `runJob`. Producers enqueue as the app role too.
 import {
   deadLetterQueue,
   PGBOSS_SCHEMA,
@@ -26,7 +27,7 @@ export interface JobRegistryLike {
 }
 
 export interface CreateWorkerOptions {
-  /** Owner-role connection string (`DATABASE_URL_OWNER`). */
+  /** App-role connection string (`DATABASE_URL`), already `pg`-compatible (see `pgConnectionString`). */
   readonly connectionString: string;
   /** App-role client handlers run against (`DATABASE_URL`). */
   readonly db: Database;
@@ -82,6 +83,7 @@ function toResult(id: string, outcome: JobOutcome): JobResult {
     : { id, status: outcome.status, output: { error: outcome.error } };
 }
 
+/** Create or sync one job's queue and DLQ. DDL: run as the schema owner (`scripts/install-pgboss.ts`). */
 export async function ensureQueue(boss: PgBoss, def: AnyJobDefinition): Promise<void> {
   const dlq = deadLetterQueue(def.name);
   await boss.createQueue(dlq, { retentionSeconds: DLQ_RETENTION_SECONDS, retryLimit: 0 });
@@ -112,6 +114,7 @@ export function createWorker(options: CreateWorkerOptions): Worker {
     connectionString: options.connectionString,
     schema: PGBOSS_SCHEMA,
     application_name: 'causedeck-worker',
+    migrate: false,
     ...options.boss,
   });
   boss.on('error', (err) => {
@@ -124,7 +127,6 @@ export function createWorker(options: CreateWorkerOptions): Worker {
     async start() {
       await boss.start();
       for (const def of registry.definitions) {
-        await ensureQueue(boss, def);
         // Exact per-process fairness cap; pg-boss groupConcurrency alone races across fetch loops.
         const gate = new GroupGate(def.fairnessConcurrency);
         await boss.work(

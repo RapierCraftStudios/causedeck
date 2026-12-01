@@ -45,7 +45,7 @@ describe('worker health server', () => {
 
   it('fails /readyz when the database becomes unreachable, while /healthz stays up', async () => {
     // Route the worker through a TCP proxy to the test database, then cut it.
-    const target = new URL(testDatabaseUrls().owner);
+    const target = new URL(testDatabaseUrls().app);
     const sockets = new Set<Socket>();
     const proxy = createServer((client) => {
       const upstream = connect(Number(target.port), target.hostname);

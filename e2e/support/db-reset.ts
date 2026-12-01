@@ -146,11 +146,11 @@ function runDbScript(
 /**
  * The e2e stack runs no worker, which normally installs the `pgboss` schema and the queues.
  * Producers (the web and admin servers) refuse to start without them, so install them once here,
- * with the worker's own code (apps/worker/scripts/e2e-install-pgboss.ts), as the owner role.
+ * with the worker's own code (apps/worker/scripts/install-pgboss.ts), as the owner role.
  */
 function installPgBoss(): void {
   const workerDir = path.join(repoRoot, 'apps/worker');
-  execFileSync(path.join(workerDir, 'node_modules/.bin/tsx'), ['scripts/e2e-install-pgboss.ts'], {
+  execFileSync(path.join(workerDir, 'node_modules/.bin/tsx'), ['scripts/install-pgboss.ts'], {
     cwd: workerDir,
     stdio: ['ignore', 'pipe', 'inherit'],
     env: {

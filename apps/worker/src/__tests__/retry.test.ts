@@ -11,8 +11,6 @@ import {
 import { afterEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
-import { ensureQueue } from '../worker.ts';
-
 import { startTestWorker, stopTestWorkers, uniqueName, waitFor } from './helpers.ts';
 
 afterEach(async () => {
@@ -35,8 +33,7 @@ function failingJob(error: () => Error, retry = { limit: 2, delaySec: 1 }) {
 
 describe('retry policy', () => {
   it('defaults to 5 attempts with exponential backoff and a <name>__dlq dead-letter queue', async () => {
-    const worker = await startTestWorker([]);
-    await ensureQueue(worker.boss, systemPing);
+    const worker = await startTestWorker([systemPing]);
 
     const queue = await worker.boss.getQueue('system.ping');
     expect(queue).toMatchObject({

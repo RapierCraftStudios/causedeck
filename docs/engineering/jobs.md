@@ -202,9 +202,14 @@ logged.
   `causedeck_owner`, grants `USAGE` to `causedeck_app`, and sets default privileges so tables
   pg-boss creates there are open to the app role for DML (`SELECT/INSERT/UPDATE/DELETE`, sequences,
   functions).
-- The **worker** connects pg-boss as the owner (`DATABASE_URL_OWNER`). pg-boss creates and
-  migrates its own tables, creates queues and partitions, supervises and schedules. Handlers use
-  the app role (`DATABASE_URL`).
+- Decision (#1161, option B): no long-running service holds `DATABASE_URL_OWNER`. The `migrate`
+  service runs `scripts/install-pgboss.ts` as the owner after the database migrations: it creates
+  or upgrades pg-boss's schema objects and creates every registered queue and `<name>__dlq`
+  (queue creation is DDL). The **worker** connects as the app role with `migrate: false`, so it
+  never runs DDL; it fetches, supervises and schedules with DML only, and its connection stays
+  subject to RLS. A new job needs the installer to run (a deploy) before its queue exists.
+- pg (node-postgres) reads `sslmode=require` as `verify-full` and rejects the self-signed
+  certificate; `src/pg-url.ts` maps it to `no-verify` for pg-boss.
 - **Producers** (`enqueue`, via `getProducer()`) connect as the app role with
   `migrate/createSchema/supervise/schedule: false`: send-only.
 
@@ -229,6 +234,6 @@ pnpm --filter @causedeck/worker jobs:dlq retry <id>               # back onto it
 pnpm --filter @causedeck/worker jobs:dlq purge --older-than 30d   # d, h or m; required
 ```
 
-The CLI connects as the owner. `show` replaces content-named fields with
+The CLI connects as the app role (`DATABASE_URL`). `show` replaces content-named fields with
 `[CONTENT_REDACTED:<length>]` and secrets with `[REDACTED]`. `purge` refuses to run without
 `--older-than`.

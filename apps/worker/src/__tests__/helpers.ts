@@ -3,12 +3,12 @@
 import { randomUUID } from 'node:crypto';
 import { Writable } from 'node:stream';
 
-import type { AnyJobDefinition } from '@causedeck/core/jobs';
+import { PGBOSS_SCHEMA, type AnyJobDefinition } from '@causedeck/core/jobs';
 import { testAppDb, testDatabaseUrls } from '@causedeck/db/testing';
 import { createLogger, type Logger } from '@causedeck/observability';
-import type { ConstructorOptions } from 'pg-boss';
+import { PgBoss, type ConstructorOptions } from 'pg-boss';
 
-import { createWorker, type Worker } from '../worker.ts';
+import { ensureQueue, createWorker, type Worker } from '../worker.ts';
 
 export interface CapturedLogger {
   logger: Logger;
@@ -58,12 +58,52 @@ export const FAST_BOSS: Partial<ConstructorOptions> = {
 
 const started: Worker[] = [];
 
+/**
+ * Install the queues (and the `pgboss` schema, on first use) as the owner, the way the `migrate`
+ * service does in production. Workers run as the app role and never create queues.
+ */
+export async function installQueues(definitions: readonly AnyJobDefinition[]): Promise<void> {
+  const boss = new PgBoss({
+    connectionString: testDatabaseUrls().owner,
+    schema: PGBOSS_SCHEMA,
+    application_name: 'worker-test-install',
+    supervise: false,
+    schedule: false,
+  });
+  boss.on('error', () => undefined);
+  await boss.start();
+  try {
+    for (const def of definitions) await ensureQueue(boss, def);
+  } finally {
+    await boss.stop({ graceful: false });
+  }
+}
+
+/** A plain queue (no job definition) created as the owner, for fixtures that bring their own handler. */
+export async function installRawQueue(name: string, retryLimit = 3): Promise<void> {
+  const boss = new PgBoss({
+    connectionString: testDatabaseUrls().owner,
+    schema: PGBOSS_SCHEMA,
+    application_name: 'worker-test-install',
+    supervise: false,
+    schedule: false,
+  });
+  boss.on('error', () => undefined);
+  await boss.start();
+  try {
+    await boss.createQueue(name, { retryLimit, retryDelay: 1 });
+  } finally {
+    await boss.stop({ graceful: false });
+  }
+}
+
 export async function startTestWorker(
   definitions: readonly AnyJobDefinition[],
   options: { logger?: Logger; boss?: Partial<ConstructorOptions> } = {},
 ): Promise<Worker> {
+  await installQueues(definitions);
   const worker = createWorker({
-    connectionString: testDatabaseUrls().owner,
+    connectionString: testDatabaseUrls().app,
     db: testAppDb(),
     logger: options.logger ?? captureLogger().logger,
     registry: { definitions },

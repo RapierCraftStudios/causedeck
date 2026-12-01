@@ -16,6 +16,7 @@ import { createFetcher, createProvider } from '@causedeck/fetch';
 import { createLogger, initTelemetry } from '@causedeck/observability';
 
 import { closeServer, startHealthServer, workerChecks } from './health.ts';
+import { pgConnectionString } from './pg-url.ts';
 import { registerSchedules } from './schedules.ts';
 import {
   createWorker,
@@ -28,12 +29,6 @@ const env = serverEnv();
 const telemetry = initTelemetry({ service: 'worker' });
 const logger = createLogger({ service: 'worker' });
 await startDbPoolMetrics({ auth: false });
-
-const ownerUrl = env.DATABASE_URL_OWNER;
-if (ownerUrl === undefined) {
-  logger.fatal('DATABASE_URL_OWNER is not set: the worker owns the pgboss schema');
-  process.exit(1);
-}
 
 // The governed fetch layer (D-048) for `system.causelist.poll` (#482), `system.board.poll` (#493)
 // and `system.notices.poll` (#586). Core sees only their structural fetcher shapes and never imports
@@ -66,7 +61,12 @@ setStatusFetcherFactory((jobDb) =>
   }),
 );
 
-const worker = createWorker({ connectionString: ownerUrl.reveal(), db, logger, registry });
+const worker = createWorker({
+  connectionString: pgConnectionString(env.DATABASE_URL.reveal()),
+  db,
+  logger,
+  registry,
+});
 const server = await startHealthServer({ port: env.WORKER_PORT, checks: workerChecks(worker) });
 
 handleShutdownSignals(

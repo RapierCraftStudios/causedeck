@@ -7,7 +7,13 @@ import { fileURLToPath } from 'node:url';
 import { testDatabaseUrls } from '@causedeck/db/testing';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { startTestWorker, stopTestWorkers, uniqueName, waitFor } from './helpers.ts';
+import {
+  installRawQueue,
+  startTestWorker,
+  stopTestWorkers,
+  uniqueName,
+  waitFor,
+} from './helpers.ts';
 
 const FIXTURE = fileURLToPath(new URL('./fixtures/shutdown-worker.ts', import.meta.url));
 
@@ -27,7 +33,6 @@ function spawnWorker(env: Record<string, string>): Child {
       // eslint-disable-next-line no-process-env -- the child inherits PATH and friends.
       ...process.env,
       NODE_ENV: 'test',
-      OWNER_URL: urls.owner,
       APP_URL: urls.app,
       ...env,
     },
@@ -58,6 +63,7 @@ afterEach(async () => {
 describe('graceful shutdown on SIGTERM', () => {
   it('lets an in-flight job finish, then exits 0', async () => {
     const queue = uniqueName('slow');
+    await installRawQueue(queue);
     const child = spawnWorker({ QUEUE: queue, JOB_MS: '3000', STOP_TIMEOUT_MS: '30000' });
     await waitFor(() => child.lines.includes('ready'), { timeoutMs: 60_000 });
     const producer = await startTestWorker([]);
@@ -75,6 +81,7 @@ describe('graceful shutdown on SIGTERM', () => {
 
   it('requeues a job still running when the shutdown timeout expires', async () => {
     const queue = uniqueName('stuck');
+    await installRawQueue(queue);
     const child = spawnWorker({ QUEUE: queue, JOB_MS: '20000', STOP_TIMEOUT_MS: '1500' });
     await waitFor(() => child.lines.includes('ready'), { timeoutMs: 60_000 });
     const producer = await startTestWorker([]);

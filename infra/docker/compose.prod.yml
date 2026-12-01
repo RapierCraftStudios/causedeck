@@ -459,8 +459,10 @@ services:
           cpus: '0.25'
     logging: *logging
 
-  # One-shot: applies migrations as the schema owner role, then seeds the forum catalogue. The app
-  # services never receive DATABASE_URL_OWNER, so their role stays subject to RLS.
+  # One-shot: applies migrations as the schema owner role, seeds the forum catalogue, then installs
+  # the pg-boss schema and queues (DDL). The app services, the worker included, never receive
+  # DATABASE_URL_OWNER, so their role stays subject to RLS (#1161). pg (pg-boss) reads sslmode=require
+  # as verify-full; apps/worker/src/pg-url.ts maps it to no-verify for the self-signed certificate.
   migrate:
     image: ghcr.io/${IMAGE_ORG:?set IMAGE_ORG}/causedeck-worker:sha-${GIT_SHA:?set GIT_SHA}
     restart: 'no'
@@ -473,7 +475,10 @@ services:
       TZ: UTC
       DATABASE_URL: postgres://causedeck_app:${APP_DB_PASSWORD:?set APP_DB_PASSWORD}@postgres:5432/causedeck?sslmode=require
       DATABASE_URL_OWNER: postgres://causedeck_owner:${OWNER_DB_PASSWORD:?set OWNER_DB_PASSWORD}@postgres:5432/causedeck?sslmode=require
-    command: ['node', '--import', 'tsx', 'node_modules/@causedeck/db/scripts/migrate.ts']
+    command:
+      - sh
+      - -c
+      - node --import tsx node_modules/@causedeck/db/scripts/migrate.ts && node --import tsx scripts/install-pgboss.ts
     tmpfs:
       - /tmp
     networks: [data]

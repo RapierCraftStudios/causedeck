@@ -43,6 +43,11 @@ export const AUDIT_ACTIONS = {
     security: false,
     description: 'Staff started the bulk import of an open judgment dataset',
   },
+  // The Hugging Face text import (#1171, D-053). Metadata holds the config, court code, year range and budget only.
+  'corpus.hf_import_started': {
+    security: false,
+    description: 'Staff started the import of the Hugging Face judgment text dataset',
+  },
   // A court order or request to mask a judgment was applied (#892). Metadata holds ids, status and the legal basis, never text.
   'corpus.mask_applied': {
     security: true,
@@ -53,6 +58,12 @@ export const AUDIT_ACTIONS = {
   'research.searched': {
     security: false,
     description: 'A member searched the judgment corpus: plan and retrieval set recorded as ids',
+  },
+  // A grounded matter copilot question (#1115). Metadata holds hashes of the question and answer and source ids, never text.
+  'copilot.asked': {
+    security: false,
+    description:
+      'A member asked the matter copilot a question: hashes of question and answer, source ids recorded',
   },
   // The public status page's incident log (#770). Metadata holds the change and the old and new state.
   'incident.changed': {
@@ -284,6 +295,11 @@ export const AUDIT_ACTIONS = {
   'draft.fix_applied': {
     security: false,
     description: 'A lawyer applied a consistency fix, which saved a new draft version',
+  },
+  // Authority insertion (#1142). Metadata holds ids, the version and the inserted text's sha256 only, never the quote or draft text.
+  'draft.authority.inserted': {
+    security: false,
+    description: 'A lawyer inserted a verified corpus authority, which saved a new draft version',
   },
   // Fact-check (#914). Metadata holds claim kinds, counts, the version id and the typed reason, never draft text.
   'draft.factcheck.checked': {

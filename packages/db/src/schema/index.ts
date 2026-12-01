@@ -112,6 +112,7 @@ export {
   CORPUS_IMPORT_STATUSES,
   CORPUS_MASK_REQUEST_STATUSES,
   JUDGMENT_OUTCOMES,
+  JUDGMENT_PINPOINT_STATES,
   JUDGMENT_SEGMENT_ROLES,
   corpusImportCursor,
   corpusMaskRequest,
@@ -119,6 +120,7 @@ export {
   corpusOcrQueue,
   judgment,
   judgmentCitationRef,
+  judgmentCnrAlias,
   judgmentSegment,
   judgmentStatuteRef,
   judgmentTag,
@@ -128,6 +130,7 @@ export {
   type JudgmentOutcome,
   type JudgmentOutcomeAnchor,
   type JudgmentPageText,
+  type JudgmentPinpointState,
   type JudgmentProvenance,
   type JudgmentSegmentRole,
 } from './corpus.ts';
@@ -441,3 +444,4 @@ export {
 export { reminderDispatch, REMINDER_KINDS, type ReminderKind } from './reminder.ts';
 export { attentionSnooze, ATTENTION_SNOOZE_RULES, type AttentionSnoozeRule } from './attention.ts';
 export { contextTestResult, loadPulse, povPrefs, preparednessRating } from './proof-of-value.ts';
+export { statuteAct, statuteSection, statuteSectionVersion } from './statutes.ts';

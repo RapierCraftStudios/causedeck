@@ -663,9 +663,13 @@ describe('real-layout cases (fictionalised from the 35-judgment evaluation, #122
         lost += s.lost.length;
       }
     }
-    expect(1 - leaked / persons, `${leaked} of ${persons} persons survived`).toBeGreaterThanOrEqual(
-      0.98,
-    );
-    expect(lost / keeps, `${lost} of ${keeps} kept mentions were masked`).toBeLessThanOrEqual(0.02);
+    expect(
+      1 - leaked / persons,
+      `${String(leaked)} of ${String(persons)} persons survived`,
+    ).toBeGreaterThanOrEqual(0.98);
+    expect(
+      lost / keeps,
+      `${String(lost)} of ${String(keeps)} kept mentions were masked`,
+    ).toBeLessThanOrEqual(0.02);
   });
 });

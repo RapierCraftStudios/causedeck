@@ -32,6 +32,8 @@ import { findContributed } from '../network/index.ts';
 import { invalid, notFound } from '../shared/errors.ts';
 import { policyFor, SourceNotCleared } from '../sources/index.ts';
 
+import { recordCauseListParties } from './cause-list-parties.ts';
+
 const { causeListPublication, causeListWatch } = schema;
 
 /** The source row of the KHC public list (seeded uncleared by 0067). */
@@ -231,6 +233,8 @@ export interface PollCauseListDeps {
   clock?: { now(): Date };
   /** Whether the flag is on for the workspace; defaults to the flag service. */
   flagEnabled?: (workspaceId: string) => Promise<boolean>;
+  /** Whether `conflicts.cause_list_history` is on for the workspace; defaults to the flag service. */
+  flagEnabledParties?: (workspaceId: string) => Promise<boolean>;
   /** The source's policy; throws `SourceNotCleared` when it may not be fetched. Defaults to the registry. */
   policy?: (sourceId: string) => Promise<{ baseUrl: string }>;
   /** Counts only: never row content. */
@@ -383,6 +387,28 @@ export async function pollCauseList(deps: PollCauseListDeps): Promise<PollCauseL
       const identifiers = getAdvocateIdentifiers({ enrolmentNumbers: brns, aliases: names });
       const { matched, unmatchedCount } = filterMatchedRows(list.rows, identifiers);
       unmatched += unmatchedCount;
+      // The party history (#631): this member's own matched rows only, behind its flag; a failure
+      // never fails the poll.
+      try {
+        const kept = await recordCauseListParties(
+          {
+            db: deps.db,
+            ...(deps.flagEnabledParties ? { flagEnabled: deps.flagEnabledParties } : {}),
+          },
+          {
+            workspaceId: actor.workspaceId,
+            sourceId,
+            publicationId: existing.id,
+            listDate: list.listDate ?? istDate(now),
+            rows: matched,
+          },
+        );
+        if (kept.banned + kept.masked > 0) {
+          log('causelist.parties_filtered', { banned: kept.banned, masked: kept.masked });
+        }
+      } catch {
+        log('causelist.parties_failed', { members: 1 });
+      }
       const drafts = matched.flatMap((row) =>
         listRowPayloads(list, row).map((payload) => ({
           kind: 'new_proceeding' as const,

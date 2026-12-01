@@ -4,6 +4,7 @@ export {
   checkConflicts,
   type ConflictActor,
   type ConflictCheckResult,
+  type ConflictHistoryHit,
   type ConflictHit,
   type ConflictPartyInput,
   type ConflictSide,

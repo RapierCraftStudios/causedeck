@@ -26,6 +26,7 @@ Every flag is off by default and ships dark. ⚖ marks a legal-gated flag. A leg
 | `copilot.enabled` | no | `KILL_COPILOT_ENABLED` | #1115 grounded matter copilot; hides the matter and workspace `copilot` routes (404) and their nav entry; on for the demo workspaces |
 | `workspace.export` | no | `KILL_WORKSPACE_EXPORT` | #31 export service, #288 export settings page (enables `Export workspace`) |
 | `conflicts.check` | ⚖ yes | `KILL_CONFLICTS_CHECK` | #500 conflict-of-interest check on new-matter intake, counsel sign-off through #486 |
+| `conflicts.cause_list_history` | no | `KILL_CONFLICTS_CAUSE_LIST_HISTORY` | #631 party names from the workspace's own matched cause-list rows (statutory identity-ban filter at ingest, court-ordered masking) feed the #500 conflict check; D-053 |
 | `intake.enquiry_log` | ⚖ yes | `KILL_INTAKE_ENQUIRY_LOG` | #87 inbound enquiry log with conflict check and no auto-reply (ADR 0047), off until counsel clears it, #117 counsel deliverables |
 | `status_links.enabled` | ⚖ yes | `KILL_STATUS_LINKS_ENABLED` | #88 advocate-authored expiring client status links (ADR 0050), off until counsel clears the wording and Rule 36 review, #117 counsel deliverables |
 | `bench_facts` | ⚖ yes | `KILL_BENCH_FACTS` | #521 factual bench card (D-050), off until counsel clears it, #118 counsel clearance |

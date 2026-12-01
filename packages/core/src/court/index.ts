@@ -7,6 +7,7 @@
 export * from './adapter-health.ts';
 export * from './bench-alerts.ts';
 export * from './bench-change.ts';
+export * from './cause-list-parties.ts';
 export * from './deep-links.ts';
 export * from './events.ts';
 export * from './forums.ts';

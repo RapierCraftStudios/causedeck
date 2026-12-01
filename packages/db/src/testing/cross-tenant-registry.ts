@@ -242,6 +242,7 @@ export const TABLE_TESTS: Readonly<Record<string, string>> = {
 
   // Karnataka HC cause-list watches (#482).
   cause_list_watch: DB_TABLES_TEST,
+  cause_list_party: DB_TABLES_TEST,
   // Judgment alerts (#497).
   matter_issue_tag: DB_TABLES_TEST,
   judgment_alert: DB_TABLES_TEST,
@@ -445,6 +446,8 @@ export const SERVICE_TESTS: Readonly<Record<string, ServiceEntry>> = {
   removeCauseListWatch: selfScoped,
   // Conflict-of-interest checks (#500): B's check sees none of A's parties
   checkConflicts: empty,
+  // Cause-list party history (#631): a workspace's names go in under its own scope only
+  recordCauseListParties: selfScoped,
   // Cross-checked facts (#499): B's agreement for A's proceeding is empty
   getNextDateAgreement: empty,
   getStageAgreement: empty,
@@ -1563,6 +1566,11 @@ export const NOT_A_SERVICE: Readonly<Record<string, string>> = {
   truncateIpForDisplay: 'pure',
   // court: KHC cause-list watch (#482)
   KHC_CAUSE_LIST_SOURCE_ID: 'constant',
+  CONFLICTS_CAUSE_LIST_HISTORY_FLAG: 'constant',
+  isIdentityBanned: 'pure (statutory identity-ban category test on one parsed row)',
+  partyNames: 'pure (splits a printed parties string)',
+  maskCauseListParties:
+    'staff-side court-order mask: writes the global `cause_list_party_mask` (GLOBAL_TABLES) and purges a masked case through the owner-defined app_cause_list_party_purge across workspaces by design; covered by cause-list-parties.test.ts',
   COURT_KHC_A2_FLAG: 'constant',
   KHC_LIST_PATHS: 'constant',
   PUBLICATION_REF_PREFIX: 'constant',

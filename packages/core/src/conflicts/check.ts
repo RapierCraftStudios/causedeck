@@ -6,6 +6,7 @@
 // not read is never shown. Every check writes one audit event holding counts, never names. The
 // result is information for the advocate: nothing here blocks creating a matter.
 import { schema, withWorkspace, type Database, type Transaction } from '@causedeck/db';
+import { isEnabled } from '@causedeck/flags';
 import { and, eq, inArray } from 'drizzle-orm';
 
 import { record } from '../audit/index.ts';
@@ -13,12 +14,13 @@ import { invalid } from '../shared/errors.ts';
 
 import { nameSimilarity } from './normalize.ts';
 
-const { matter, matterRestriction, member, person, roleEdge } = schema;
+const { causeListParty, matter, matterRestriction, member, person, roleEdge } = schema;
 
 type Db = Database | Transaction;
 
 const MAX_PARTIES = 20;
 const MAX_NAME_LENGTH = 300;
+const MAX_HISTORY_ROWS = 5000;
 
 /** Which side of the new matter a name is on. */
 export type ConflictSide = 'client' | 'adverse';
@@ -45,8 +47,25 @@ export interface ConflictHit {
   score: number;
 }
 
+/**
+ * A name on the new matter that also appears on a cause list the chamber's own watches matched
+ * (#631, behind `conflicts.cause_list_history`). A list does not say which side a party is on, so
+ * it counts against either side.
+ */
+export interface ConflictHistoryHit {
+  checked: string;
+  side: ConflictSide;
+  matchedName: string;
+  /** The case key and list date the name was read from. */
+  matchKey: string;
+  listDate: string;
+  score: number;
+}
+
 export interface ConflictCheckResult {
   hits: ConflictHit[];
+  /** Cause-list history matches; always empty while `conflicts.cause_list_history` is off. */
+  historyHits: ConflictHistoryHit[];
   checked: number;
 }
 
@@ -62,7 +81,7 @@ const ROLE_OF_EDGE = { represents: 'client', opposes: 'adverse' } as const;
 const CONFLICTING_ROLE = { client: 'adverse', adverse: 'client' } as const;
 
 export async function checkConflicts(
-  deps: { db: Db },
+  deps: { db: Db; flagEnabled?: (workspaceId: string) => Promise<boolean> },
   actor: ConflictActor,
   input: { parties: readonly ConflictPartyInput[] },
 ): Promise<ConflictCheckResult> {
@@ -72,6 +91,13 @@ export async function checkConflicts(
   if (parties.length === 0) throw invalid('Enter at least one party name');
   if (parties.length > MAX_PARTIES) throw invalid('Too many parties to check');
   if (parties.some((p) => p.name.length > MAX_NAME_LENGTH)) throw invalid('A name is too long');
+
+  // Fail closed: a flag that cannot be read leaves the history out.
+  const historyOn = await (
+    deps.flagEnabled ??
+    ((workspaceId) =>
+      isEnabled('conflicts.cause_list_history', { workspaceId, userId: actor.userId }))
+  )(actor.workspaceId).catch(() => false);
 
   return withWorkspace(deps.db, actor, async (tx) => {
     const rows = await tx
@@ -146,6 +172,36 @@ export async function checkConflicts(
         });
       }
     }
+    const historyHits: ConflictHistoryHit[] = [];
+    if (historyOn) {
+      const kept = await tx
+        .select({
+          name: causeListParty.partyName,
+          matchKey: causeListParty.matchKey,
+          listDate: causeListParty.listDate,
+        })
+        .from(causeListParty)
+        .where(eq(causeListParty.workspaceId, actor.workspaceId))
+        .limit(MAX_HISTORY_ROWS);
+      const seen = new Set<string>();
+      for (const row of kept) {
+        for (const party of parties) {
+          const score = nameSimilarity(party.name, row.name);
+          const key = `${party.name}|${row.name}|${row.matchKey}`;
+          if (score === 0 || seen.has(key)) continue;
+          seen.add(key);
+          historyHits.push({
+            checked: party.name,
+            side: party.side,
+            matchedName: row.name,
+            matchKey: row.matchKey,
+            listDate: row.listDate,
+            score,
+          });
+        }
+      }
+      historyHits.sort((a, b) => b.score - a.score || b.listDate.localeCompare(a.listDate));
+    }
     hits.sort((a, b) => b.score - a.score || a.matterTitle.localeCompare(b.matterTitle));
 
     await record(
@@ -160,9 +216,10 @@ export async function checkConflicts(
           parties: parties.length,
           hits: hits.length,
           matters: new Set(hits.map((h) => h.matterId)).size,
+          ...(historyOn ? { historyHits: historyHits.length } : {}),
         },
       },
     );
-    return { hits, checked: parties.length };
+    return { hits, historyHits, checked: parties.length };
   });
 }

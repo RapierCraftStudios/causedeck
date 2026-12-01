@@ -54,8 +54,8 @@ import type { z } from 'zod';
 import { conflict, forbidden, invalid, notFound } from '../shared/errors.ts';
 import { getRoleSettings, memberRole, toPolicySettings } from '../workspaces/index.ts';
 
-import type { ForumActor } from './forums.ts';
 import { portfolioRuleMatches } from './bench-change.ts';
+import type { ForumActor } from './forums.ts';
 import { normaliseJudgeName } from './roster-import.ts';
 
 const { bench, benchRoster, benchRosterEntry, courtHall, document, forum, member } = schema;

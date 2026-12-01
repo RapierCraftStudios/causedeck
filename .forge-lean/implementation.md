@@ -14,3 +14,6 @@ Reviewed all 20 checkov skips and 3 tflint-ignores; accepted all (K1), recorded 
 - V1 node --test infra/terraform/test/accepted-risks.test.mjs: exit 0 (3 pass); fails against base because the register and ids do not exist.
 ### Notes
 No behaviour change (comments only). Conformance reports R1/R5 "no test deliverable linked": the contract links D6 only to R3/R4; the test does cover R5, and amendments cannot relink deliverables. Reported as a limitation.
+
+## Sibling-list check
+Ten flagged tests enumerate unrelated lists (roles, mocks, packages, i18n namespaces); infra-accepted-risks.md is a doc, not a member of any. Recorded as not_members.

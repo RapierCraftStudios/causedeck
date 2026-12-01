@@ -1,6 +1,6 @@
 {
  "status": "fixed",
- "summary": "Branch verified against frozen contract; V1-V6 and G1 green; R5 delivered via reader link.",
+ "summary": "Branch verified against frozen contract; V1-V6 and G1 green; R5 delivered via reader link. Renamed lib formatDay to formatIsoDay to remove duplicate export.",
  "requirements": [
   {
    "id": "R1",

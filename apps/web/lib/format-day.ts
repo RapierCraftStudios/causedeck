@@ -17,7 +17,7 @@ function formatterFor(locale: string): Intl.DateTimeFormat {
 }
 
 /** `2026-11-16` as "Mon, 16 Nov" in the given locale (en-IN by default). */
-export function formatDay(date: string, locale = 'en-IN'): string {
+export function formatIsoDay(date: string, locale = 'en-IN'): string {
   const instant = new Date(`${date}T00:00:00Z`);
   return Number.isNaN(instant.getTime()) ? date : formatterFor(locale).format(instant);
 }

@@ -4,11 +4,11 @@ import type { CalendarDay, CalendarEntry } from '@causedeck/validators';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
-import { formatDay } from '../../../../../../lib/format-day.ts';
+import { formatIsoDay } from '../../../../../../lib/format-day.ts';
 
 import { KindBadge } from './legend.tsx';
 
-export const formatCalendarDay = (date: string, locale?: string) => formatDay(date, locale);
+export const formatCalendarDay = (date: string, locale?: string) => formatIsoDay(date, locale);
 
 export function EntryLine({ entry }: { entry: CalendarEntry }) {
   const t = useTranslations('calendarView');

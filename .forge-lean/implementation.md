@@ -18,3 +18,6 @@ not rendered: no browser available on the host.
 
 ### Amendments
 The 197 files outside the deliverables (including P4 mock-responders.ts) come from the merge of origin/staging (32f7e377) into a lane whose base is behind staging; they are identical to origin/staging. Recorded as `add-deliverable` amendments with a why in result.json. `conformance check` now passes.
+
+### Duplicate export fix
+Renamed `formatDay` in apps/web/lib/format-day.ts to `formatIsoDay` (it collided with the export in components/courts/roster-table.tsx); updated calendar toolbar, agenda list, briefs page and the lib test.

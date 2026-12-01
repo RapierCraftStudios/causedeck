@@ -24,14 +24,16 @@ const BLOCKS = [
   { id: 'p1', type: 'paragraph', text: 'The plaintiff never gave written consent to surgery.' },
 ];
 
-test.use({ permissions: ['clipboard-read', 'clipboard-write'] });
-
 test.describe('judgment actions', () => {
   test('copy, save to matter, insert into draft and ask the copilot from a judgment', async ({
     page,
     asUser,
     db,
-  }) => {
+    context,
+  }, info) => {
+    // Clipboard permissions exist in chromium only (a webkit/firefox context rejects them), as in outward-drafts.spec.ts.
+    test.skip(!info.project.name.startsWith('chromium'), 'clipboard permissions are chromium only');
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     const judgmentId = randomUUID();
     const draftId = randomUUID();
     const sha256 = createHash('sha256').update(`e2e-judgment-actions:${judgmentId}`).digest('hex');

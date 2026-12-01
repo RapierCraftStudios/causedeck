@@ -5,6 +5,7 @@ import { schema } from '@causedeck/db';
 import { inWorkspace, withTestDb } from '@causedeck/db/testing';
 import { seedTwoTenants } from '@causedeck/db/testing/two-tenants';
 import { createWhatsAppOtpSender, mockWhatsAppOtpSender } from '@causedeck/notifications/whatsapp';
+import { eq } from 'drizzle-orm';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { WorkspaceError } from '../../shared/errors.ts';
@@ -23,6 +24,22 @@ const CODE = '424242';
 const T0 = new Date('2026-11-01T10:00:00Z');
 
 afterEach(() => vi.restoreAllMocks());
+
+type TestTx = Parameters<Parameters<typeof withTestDb>[0]>[0];
+
+async function clearSeededLinkState(tx: TestTx, workspaceIds: string[]) {
+  for (const workspaceId of workspaceIds) {
+    await inWorkspace(tx, workspaceId, async (s) => {
+      await s.delete(schema.whatsappLink);
+      await s.delete(schema.whatsappOtpChallenge);
+    });
+    // Root-cause guard: a surviving real-clock row in either workspace would trip the cooldown.
+    await inWorkspace(tx, workspaceId, async (s) => {
+      expect(await s.select().from(schema.whatsappOtpChallenge)).toEqual([]);
+      expect(await s.select().from(schema.whatsappLink)).toEqual([]);
+    });
+  }
+}
 
 async function setup(
   fn: (ctx: {
@@ -44,17 +61,7 @@ async function setup(
     // The seeders link both owners and leave a pending challenge stamped with the real DB clock.
     // This spec drives both workspaces on an injected clock, so start both from a clean slate: a
     // challenge "created" after the injected now would trip the resend cooldown.
-    for (const workspaceId of [seeded.a.id, seeded.b.id]) {
-      await inWorkspace(tx, workspaceId, async (s) => {
-        await s.delete(schema.whatsappLink);
-        await s.delete(schema.whatsappOtpChallenge);
-      });
-      // Root-cause guard: a surviving real-clock row in either workspace would trip the cooldown.
-      await inWorkspace(tx, workspaceId, async (s) => {
-        expect(await s.select().from(schema.whatsappOtpChallenge)).toEqual([]);
-        expect(await s.select().from(schema.whatsappLink)).toEqual([]);
-      });
-    }
+    await clearSeededLinkState(tx, [seeded.a.id, seeded.b.id]);
     const mock = mockWhatsAppOtpSender();
     let clock = T0;
     await fn({
@@ -110,6 +117,53 @@ describe('whatsapp link code delivery (#711)', () => {
         s.select().from(schema.whatsappLink),
       );
       expect(links).toEqual([]);
+    }));
+
+  it('a pending challenge stamped after the injected clock trips the cooldown until it is cleared', () =>
+    setup(async ({ deps, other, tx, mock }) => {
+      // What the seeder leaves behind: a pending challenge stamped by the real clock, i.e. later than T0.
+      await inWorkspace(tx, other.workspaceId, (s) =>
+        s.insert(schema.whatsappOtpChallenge).values({
+          workspaceId: other.workspaceId,
+          userId: other.userId,
+          e164: '+919800000001',
+          codeHash: 'seed-hash',
+          consentAt: T0,
+          expiresAt: new Date(T0.getTime() + 3_600_000),
+          createdAt: new Date(T0.getTime() + 30_000),
+        }),
+      );
+      expect(
+        code(await fails(requestWhatsAppOtp(deps, other, { e164: NUMBER, consent: true }))),
+      ).toBe('RATE_LIMITED');
+      expect(mock.outbox).toEqual([]);
+      await clearSeededLinkState(tx, [other.workspaceId]);
+      await requestWhatsAppOtp(deps, other, { e164: NUMBER, consent: true });
+      expect(mock.outbox).toHaveLength(1);
+    }));
+
+  it('a per-number counter written on the real clock blocks only that number, not LIMIT_NUMBER', () =>
+    setup(async ({ deps, actor, other, tx, mock, advance }) => {
+      expect(LIMIT_NUMBER).not.toBe(NUMBER);
+      await requestWhatsAppOtp({ ...deps, now: () => new Date() }, actor, {
+        e164: NUMBER,
+        consent: true,
+      });
+      const keys = (await tx.select({ key: schema.rateLimit.key }).from(schema.rateLimit))
+        .map((r) => r.key)
+        .filter((k) => k.startsWith('whatsapp-otp:number:'));
+      expect(keys).toHaveLength(1);
+      await tx
+        .update(schema.rateLimit)
+        .set({ count: WHATSAPP_OTP_NUMBER_LIMIT.max, lastRequest: Date.now() })
+        .where(eq(schema.rateLimit.key, keys[0] ?? ''));
+      advance(WHATSAPP_OTP_RESEND_COOLDOWN_MS);
+      // The real-clock window never expires under the injected clock, so the shared key is exhausted.
+      expect(
+        code(await fails(requestWhatsAppOtp(deps, other, { e164: NUMBER, consent: true }))),
+      ).toBe('RATE_LIMITED');
+      await requestWhatsAppOtp(deps, other, { e164: LIMIT_NUMBER, consent: true });
+      expect(mock.outbox.at(-1)?.e164).toBe(LIMIT_NUMBER);
     }));
 
   it('limits sends per number, across members', () =>

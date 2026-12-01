@@ -7,7 +7,8 @@
 #   migrate-minio-to-s3.sh --verify        rclone check --one-way (size and checksum), no writes
 #
 # Env: MINIO_ENDPOINT, MINIO_ACCESS_KEY, MINIO_SECRET_KEY, MINIO_BUCKET, S3_BUCKET, S3_REGION
-# (default ap-south-1), AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY. Run it again after the final
+# (default ap-south-1), AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY; rehearsal only: S3_PROVIDER=Minio and
+# RCLONE_CONFIG_DST_ENDPOINT / RCLONE_CONFIG_DST_FORCE_PATH_STYLE=true. Run it again after the final
 # freeze for the delta; sync is idempotent. Rehearsal: point S3_BUCKET at a scratch bucket.
 set -eu
 
@@ -51,7 +52,9 @@ export RCLONE_CONFIG_SRC_ENDPOINT="$MINIO_ENDPOINT"
 export RCLONE_CONFIG_SRC_ACCESS_KEY_ID="${MINIO_ACCESS_KEY:-}"
 export RCLONE_CONFIG_SRC_SECRET_ACCESS_KEY="${MINIO_SECRET_KEY:-}"
 export RCLONE_CONFIG_DST_TYPE=s3
-export RCLONE_CONFIG_DST_PROVIDER=AWS
+# S3_PROVIDER=Minio (with RCLONE_CONFIG_DST_ENDPOINT) points the rehearsal at an S3-compatible scratch target:
+# the AWS provider setting hangs against a MinIO endpoint (found in the 2026-12-01 rehearsal, #808).
+export RCLONE_CONFIG_DST_PROVIDER="${S3_PROVIDER:-AWS}"
 export RCLONE_CONFIG_DST_REGION="$S3_REGION"
 export RCLONE_CONFIG_DST_ENV_AUTH=true
 

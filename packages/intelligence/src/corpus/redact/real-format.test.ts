@@ -76,7 +76,7 @@ const run = (c: Case) =>
   redactJudgment({ pages: c.pages.map((text, i) => ({ pageNo: i + 1, text })) });
 
 describe('real-format', () => {
-  it('masks title parties for a non-sensitive judgment', () => {
+  it('R3: masks title parties for a non-sensitive judgment', () => {
     const r = run(CASES[0] as Case);
     expect(r.sensitiveCategory).toBeNull();
     expect(r.titleMasked).toBe(true);
@@ -84,7 +84,7 @@ describe('real-format', () => {
     expect(r.maskReason).toBeNull();
   });
 
-  it('keeps appearance-line counsel', () => {
+  it('R4: keeps appearance-line counsel', () => {
     for (const c of CASES) {
       const text = run(c)
         .pages.map((p) => p.text)
@@ -95,7 +95,7 @@ describe('real-format', () => {
     }
   });
 
-  it('recall and over-redaction thresholds', () => {
+  it('R7: recall and over-redaction thresholds, no judgment fully unmasked', () => {
     let persons = 0;
     let leaked = 0;
     let keeps = 0;

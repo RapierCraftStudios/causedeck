@@ -16,6 +16,8 @@ import {
   type VacationDates,
   parseKarnatakaHcNotices,
   parseMadrasHcNotices,
+  parseScNotices,
+  SC_NOTICES_SOURCE_ID,
   KARNATAKA_HC_NOTICES_SOURCE_ID,
   MADRAS_HC_NOTICES_SOURCE_ID,
   type NoticeParseResult,
@@ -57,6 +59,7 @@ export type NoticeParser = (html: string, baseUrl: string) => NoticeParseResult;
 export const NOTICE_PARSERS: Readonly<Record<string, NoticeParser>> = {
   [MADRAS_HC_NOTICES_SOURCE_ID]: parseMadrasHcNotices,
   [KARNATAKA_HC_NOTICES_SOURCE_ID]: parseKarnatakaHcNotices,
+  [SC_NOTICES_SOURCE_ID]: parseScNotices,
 };
 
 export interface PollNoticesDeps {

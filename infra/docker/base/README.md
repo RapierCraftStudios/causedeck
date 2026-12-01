@@ -22,6 +22,10 @@ passes `name@sha256:...` so what ships is immutable.
    (checksums come from the release page; the build fails if they do not match).
 5. Trivy runs on every image in `images.yml`; a critical finding with a fix fails the build.
 
+Runtime stages also run `apt-get install --only-upgrade perl-base` (picks up Debian fixes newer than
+the base tag) and delete the base image's bundled npm, which carries its own node-tar copy that Trivy
+flags; the runtime only runs `node`.
+
 `.dockerignore`: Docker only reads it from the context root (or beside a Dockerfile as
 `<name>.Dockerfile.dockerignore`), so `images.yml` copies `infra/docker/.dockerignore` to the repo
 root before building.

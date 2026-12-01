@@ -15,3 +15,9 @@ All 20 checkov skips and 3 tflint-ignores reviewed and kept; each skip cites a T
 - V1 node --test infra/terraform/test/accepted-risks.test.mjs: pass (3/3); fails on base (no ids in skips).
 ### Notes
 Comment-only changes; no behaviour change.
+
+### Sibling-list review
+The 10 flagged tests do not enumerate docs/engineering files; infra-accepted-risks recorded as not_members in result.json.
+
+### Sibling-list check
+The 10 flagged tests do not reference docs/engineering; recorded as not_members in result.json. No test edits.

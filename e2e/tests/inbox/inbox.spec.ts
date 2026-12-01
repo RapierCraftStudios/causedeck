@@ -11,7 +11,7 @@ import type { Page, TestInfo } from '@playwright/test';
 
 import { expect, test } from '../../fixtures/index.ts';
 import { WORKSPACE, WORKSPACE_ID, withSql } from '../lifecycle/helpers.ts';
-import { shellReady } from '../shell/helpers.ts';
+import { shellReady, streamSettled } from '../shell/helpers.ts';
 
 const INBOX = '/w/chennai-solo/inbox';
 
@@ -191,6 +191,52 @@ test.describe('capture inbox accessibility', { tag: '@a11y' }, () => {
   });
 });
 
+/**
+ * The full-page height depends on layout, not on rows: the worker database is re-cloned for every
+ * test, so the seed is identical in every shard (#1252). What varied was the moment of the shot,
+ * taken while the proposal cards (`@container`) and the collapse grid were still settling (a 1124px
+ * page against the 3049px baseline). Gate the shot on observable layout stability instead.
+ */
+async function layoutSettled(page: Page, cards: number, testInfo: TestInfo): Promise<void> {
+  await streamSettled(page);
+  await page.evaluate(() => document.fonts.ready);
+  const first = page.locator('[data-proposal-id]').first();
+  if (cards > 0) {
+    await expect(page.locator('[data-proposal-id]')).toHaveCount(cards);
+    await expect(first).toBeVisible();
+  }
+  const frame = async () =>
+    page.evaluate(
+      () =>
+        new Promise<string>((resolve) => {
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              resolve(String(document.documentElement.scrollHeight));
+            });
+          });
+        }),
+    );
+  const width = async () => (cards > 0 ? ((await first.boundingBox())?.width ?? 0) : 0);
+  try {
+    await expect
+      .poll(
+        async () => {
+          const before = `${String(await width())}x${await frame()}`;
+          const after = `${String(await width())}x${await frame()}`;
+          return before === after ? 'stable' : `${before} -> ${after}`;
+        },
+        { message: 'inbox layout did not settle before the screenshot' },
+      )
+      .toBe('stable');
+  } catch (error) {
+    await testInfo.attach('inbox-layout', {
+      body: `card width ${String(await width())}px, page height ${await frame()}px`,
+      contentType: 'text/plain',
+    });
+    throw error;
+  }
+}
+
 function skipWithoutBaseline(testInfo: TestInfo, name: string) {
   const baseline = testInfo.snapshotPath(name, { kind: 'screenshot' });
   test.skip(
@@ -208,6 +254,7 @@ test.describe('capture inbox visual baselines', { tag: '@visual' }, () => {
       skipWithoutBaseline(testInfo, `inbox-${name}.png`);
       await seedInbox(db.name, { ...seed, captures: [...(seed.captures ?? [])] });
       await openInbox(page, asUser);
+      await layoutSettled(page, 'tasks' in seed ? seed.tasks : 0, testInfo);
       await expect(page).toHaveScreenshot(`inbox-${name}.png`, { fullPage: true });
     });
   }

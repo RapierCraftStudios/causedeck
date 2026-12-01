@@ -26,6 +26,8 @@ RUN set -eu; \
 FROM ${PG_IMAGE}
 ENV TZ=UTC
 COPY --from=walg /wal-g /usr/local/bin/wal-g
+# Key preflight (#1207): refuses to start with a key that does not match the WAL-G transform.
+COPY infra/docker/postgres/walg-preflight.sh infra/docker/postgres/entrypoint.sh /usr/local/bin/
 COPY infra/docker/postgres/postgresql.conf /etc/postgresql/postgresql.conf
 # curl publishes backup status to the ops bucket (#101).
 # Self-signed certificate for in-network TLS (clients use sslmode=require over the private network;
@@ -40,4 +42,5 @@ RUN apt-get update \
   && chmod 0600 /etc/postgresql/tls/server.key
 # Extensions, then the owner and app roles (runs once, on a fresh data volume).
 COPY infra/docker/postgres/init /docker-entrypoint-initdb.d
+ENTRYPOINT ["sh", "/usr/local/bin/entrypoint.sh"]
 CMD ["postgres", "-c", "config_file=/etc/postgresql/postgresql.conf"]

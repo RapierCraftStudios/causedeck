@@ -131,6 +131,8 @@ describe('script contracts', () => {
     const s = read('scripts/backup/walg-wal-push-check.sh');
     assert.match(s, /WAL_MAX_AGE_SECONDS:-300/);
     assert.match(s, /walg_last_archive_age_seconds/);
+    assert.match(s, /WALG_ARCHIVE_FAIL_MINUTES:-10/);
+    assert.match(s, /PG_WAL_ALERT_GB:-20/);
   });
   it('replication never propagates deletes and uses a canary', () => {
     const s = read('scripts/backup/minio-replicate.sh');

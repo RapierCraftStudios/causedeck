@@ -21,6 +21,8 @@ name: causedeck-db
 networks:
   db:
 
+# WAL-G key: exactly 64 hex characters (`openssl rand -hex 32`), checked at boot by the image's
+# walg-preflight.sh. A failing archive keeps WAL without limit, so a bad key refuses to start.
 secrets:
   walg_key:
     file: ${WALG_KEY_FILE:-/dev/null}
@@ -69,6 +71,7 @@ services:
       AWS_REGION: ${WALG_AWS_REGION:-ap-south-2}
       WALG_LIBSODIUM_KEY_PATH: /run/secrets/walg_key
       WALG_LIBSODIUM_KEY_TRANSFORM: hex
+      WALG_DISABLED: ${WALG_DISABLED:-0}
     secrets: [walg_key]
     volumes:
       - pgdata_primary:/var/lib/postgresql/data

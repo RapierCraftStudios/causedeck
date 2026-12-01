@@ -34,9 +34,12 @@ const interval = Math.max(
 );
 
 const host = new URL(page).host;
+// A script reads the operator's kill switches straight from the environment (the library never does).
+/* eslint-disable no-process-env */
 const killed = (): boolean =>
   ['1', 'true'].includes(process.env[KILL_CAPTCHA_BULK] ?? '') ||
   ['1', 'true'].includes(process.env[hostKillSwitchName(host)] ?? '');
+/* eslint-enable no-process-env */
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 let requests = 0;

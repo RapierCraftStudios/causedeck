@@ -1,0 +1,6 @@
+docs/engineering/infra-accepted-risks.md
+infra/terraform/modules/aws-alb-multinode/main.tf
+infra/terraform/modules/aws-rds-postgres/main.tf
+infra/terraform/modules/aws-s3-documents/main.tf
+infra/terraform/modules/vps-do-blr1/main.tf
+infra/terraform/test/accepted-risks.test.mjs

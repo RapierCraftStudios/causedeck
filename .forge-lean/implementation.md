@@ -17,3 +17,6 @@ No behaviour change (comments only). Conformance reports R1/R5 "no test delivera
 
 ## Sibling-list check
 Ten flagged tests enumerate unrelated lists (roles, mocks, packages, i18n namespaces); infra-accepted-risks.md is a doc, not a member of any. Recorded as not_members.
+
+## Sibling-list check
+All 10 flagged tests enumerate unrelated symbols; infra-accepted-risks.md is not a member of any. Recorded in result.json not_members.

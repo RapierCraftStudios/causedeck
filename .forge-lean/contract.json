@@ -1,0 +1,112 @@
+{
+ "requirements": [
+  {
+   "id": "R1",
+   "quote": "Review each reason; turn any you don't accept into a fix issue.",
+   "disposition": "deliver",
+   "verify": "in_lane"
+  },
+  {
+   "id": "R2",
+   "quote": "Set them to the sha256 of wal-g v3.0.5 `wal-g-pg-ubuntu-22.04-amd64` and `-aarch64` (verify from the upstream release).",
+   "disposition": "not-applicable",
+   "evidence": ".forge decision comment: repo variables WALG_SHA256_AMD64/ARM64 set 2026-11-02; arm64 asset is #1102"
+  },
+  {
+   "id": "R3",
+   "quote": "#1001 added 20 `#checkov:skip` comments with reasons across the stage-b, RDS, S3, ALB and DigitalOcean modules",
+   "disposition": "deliver",
+   "verify": "in_lane"
+  },
+  {
+   "id": "R4",
+   "quote": "Accepted-risk review (founder/infra)",
+   "disposition": "deliver",
+   "verify": "in_lane"
+  },
+  {
+   "id": "R5",
+   "quote": "3 `tflint-ignore` for unused variables. Review each reason",
+   "disposition": "deliver",
+   "verify": "in_lane"
+  }
+ ],
+ "deliverables": [
+  {
+   "id": "D1",
+   "path": "docs/engineering/infra-accepted-risks.md",
+   "change": "Register T-INFRA-01..08, skip inventory, tflint-ignore reasons",
+   "requirements": [
+    "R1",
+    "R3",
+    "R4",
+    "R5"
+   ]
+  },
+  {
+   "id": "D2",
+   "path": "infra/terraform/modules/aws-rds-postgres/main.tf",
+   "change": "Skip comments cite T-INFRA ids (comments only)",
+   "requirements": [
+    "R3"
+   ]
+  },
+  {
+   "id": "D3",
+   "path": "infra/terraform/modules/aws-s3-documents/main.tf",
+   "change": "Skip comments cite T-INFRA ids (comments only)",
+   "requirements": [
+    "R3"
+   ]
+  },
+  {
+   "id": "D4",
+   "path": "infra/terraform/modules/aws-alb-multinode/main.tf",
+   "change": "Skip comments cite T-INFRA ids (comments only)",
+   "requirements": [
+    "R3"
+   ]
+  },
+  {
+   "id": "D5",
+   "path": "infra/terraform/modules/vps-do-blr1/main.tf",
+   "change": "Skip comments cite T-INFRA ids (comments only)",
+   "requirements": [
+    "R3"
+   ]
+  },
+  {
+   "id": "D6",
+   "path": "infra/terraform/test/accepted-risks.test.mjs",
+   "change": "Guard test: 20 skips each cite a register id present in the doc",
+   "requirements": [
+    "R3",
+    "R4"
+   ]
+  }
+ ],
+ "preserve": [
+  {
+   "id": "P1",
+   "what": "Terraform resource behaviour in infra/terraform/modules/*/main.tf: only comments change"
+  },
+  {
+   "id": "P2",
+   "what": "CI checkov step in .github/workflows/terraform.yml:90-93 unchanged"
+  }
+ ],
+ "validate": [
+  {
+   "id": "V1",
+   "command": "node --test infra/terraform/test/accepted-risks.test.mjs"
+  }
+ ],
+ "decisions": [
+  {
+   "id": "K1",
+   "choice": "Keep all 20 skips, no fix issues",
+   "justification": "Fixes need new log bucket and monitoring role; register Follow-up column records them (docs/engineering/infra-accepted-risks.md:9-18)",
+   "source": "precedent"
+  }
+ ]
+}

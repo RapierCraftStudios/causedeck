@@ -70,3 +70,17 @@ describe('e2e CI shape (#1155)', () => {
     }
   });
 });
+
+describe('R2: people spec stays unskipped (#1157)', () => {
+  it('has no test.skip or test.fixme, and waits for the streamed segment after each direct goto', () => {
+    const spec = readFileSync(
+      new URL('../../tests/people/people.spec.ts', import.meta.url),
+      'utf8',
+    );
+    expect(spec).not.toMatch(/\b(test|describe)(\.[a-z]+)?\.(skip|fixme)\(/);
+    const gotos = spec.match(
+      /await page\.goto\(url\(peoplePath\(undefined, '[^']+'\)\)\);\n\s*await streamSettled\(page\);/g,
+    );
+    expect(gotos).toHaveLength(3);
+  });
+});

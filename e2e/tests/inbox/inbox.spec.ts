@@ -11,9 +11,36 @@ import type { Page, TestInfo } from '@playwright/test';
 
 import { expect, test } from '../../fixtures/index.ts';
 import { WORKSPACE, WORKSPACE_ID, withSql } from '../lifecycle/helpers.ts';
-import { shellReady } from '../shell/helpers.ts';
+import { shellReady, streamSettled } from '../shell/helpers.ts';
 
 const INBOX = '/w/chennai-solo/inbox';
+
+/**
+ * The full-page shot used to differ between a full run and a ship-scope shard (1124px vs 3049px
+ * tall). The data is not the cause (the `db` fixture re-clones the database per test and the seed
+ * is fixed): the shot fired before the layout settled. Wait for the streamed segment, the fonts,
+ * the first card, and until that card's width is the same on two consecutive animation frames.
+ */
+async function layoutSettled(page: Page, expectCards: boolean): Promise<void> {
+  await streamSettled(page);
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  if (expectCards) await expect(page.locator('[data-proposal-id]').first()).toBeVisible();
+  await page.waitForFunction(
+    () =>
+      new Promise<boolean>((resolve) => {
+        const width = () =>
+          document.querySelector('[data-proposal-id]')?.getBoundingClientRect().width;
+        const first = width();
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            resolve(width() === first);
+          }),
+        );
+      }),
+    null,
+    { timeout: 10_000 },
+  );
+}
 
 /**
  * What the engine writes into `proposal.meta` (the draft's source and pattern). Accepting a card
@@ -208,6 +235,7 @@ test.describe('capture inbox visual baselines', { tag: '@visual' }, () => {
       skipWithoutBaseline(testInfo, `inbox-${name}.png`);
       await seedInbox(db.name, { ...seed, captures: [...(seed.captures ?? [])] });
       await openInbox(page, asUser);
+      await layoutSettled(page, name === 'populated');
       await expect(page).toHaveScreenshot(`inbox-${name}.png`, { fullPage: true });
     });
   }

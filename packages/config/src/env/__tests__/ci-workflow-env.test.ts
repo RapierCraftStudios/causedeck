@@ -31,11 +31,13 @@ function jobEnv(file: string, job: string): Record<string, string> {
   const text = jobText(file, job);
   const env: Record<string, string> = {};
   const block = /^ {4}env:\n((?: {6}.*\n|\s*#.*\n)+)/m.exec(text)?.[1] ?? '';
-  for (const m of block.matchAll(/^ {6}([A-Z][A-Z0-9_]*): '?([^'\n]*)'?\s*$/gm)) {
-    if (!m[2]!.includes('${{')) env[m[1]!] = m[2]!;
+  for (const [, key = '', value = ''] of block.matchAll(
+    /^ {6}([A-Z][A-Z0-9_]*): '?([^'\n]*)'?\s*$/gm,
+  )) {
+    if (!value.includes('${{')) env[key] = value;
   }
-  for (const m of text.matchAll(/echo "([A-Z][A-Z0-9_]*)=[^"]*" >>"\$GITHUB_ENV"/g)) {
-    env[m[1]!] = m[1] === 'KEK_BASE64' ? Buffer.alloc(32, 9).toString('base64') : 'a1'.repeat(32);
+  for (const [, key = ''] of text.matchAll(/echo "([A-Z][A-Z0-9_]*)=[^"]*" >>"\$GITHUB_ENV"/g)) {
+    env[key] = key === 'KEK_BASE64' ? Buffer.alloc(32, 9).toString('base64') : 'a1'.repeat(32);
   }
   return env;
 }

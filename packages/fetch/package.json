@@ -11,7 +11,9 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "captcha:accuracy": "tsx scripts/captcha-accuracy.ts"
+    "captcha:accuracy": "tsx scripts/captcha-accuracy.ts",
+    "captcha:collect": "tsx scripts/captcha-collect.ts",
+    "captcha:train": "tsx scripts/captcha-train.ts"
   },
   "dependencies": {
     "alterlab": "catalog:",

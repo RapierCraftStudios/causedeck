@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 
 import { detectBlockSignature } from './block-signature.ts';
 import { createRateLimiter } from './rate-limit.ts';
+import { sanitizeSdkError } from './providers/alterlab.ts';
 import {
   CAPTCHA_RESTRICTED_KINDS,
   FETCH_TIERS,
@@ -147,7 +148,7 @@ export function createFetcher(deps: FetcherDeps): Fetcher {
         fetchedAt: deps.clock.now(),
         advocateId,
       });
-      throw new FetchError('provider_failed', sourceId, { cause });
+      throw new FetchError('provider_failed', sourceId, { cause: sanitizeSdkError(cause) });
     }
 
     const fetchedAt = deps.clock.now();

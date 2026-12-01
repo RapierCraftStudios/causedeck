@@ -90,9 +90,10 @@ test.describe('drafting citations', () => {
       }).toPass({ timeout: 25_000 });
 
       const item = (raw: RegExp) => panel.locator('li[data-citation-id]').filter({ hasText: raw });
-      // The panel lists the citation text only (the pinpoint is not part of it), so the spec was wrong to
-      // match "at p. 2" / "para 40"; pick the two INSC 501 items by their block (b2, b4) instead.
-      const byBlock = (blockId: string) => panel.locator(`li[data-citation-id^="${blockId}:"]`);
+      // The panel lists the citation text only (the pinpoint is not part of it), and both INSC 501 items
+      // read the same, so pick them by their draft block (b2, b4). `data-citation-id` is the stored
+      // citation's id, not the block: the panel exposes the block as `data-block-id`.
+      const byBlock = (blockId: string) => panel.locator(`li[data-block-id="${blockId}"]`);
       const good = byBlock('b2');
       await expect(good.getByText('Verified', { exact: true })).toBeVisible();
       await expect(good.locator('[data-slot="citation-reason"]')).toHaveCount(0);

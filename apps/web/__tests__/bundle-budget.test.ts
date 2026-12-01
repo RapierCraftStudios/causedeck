@@ -34,6 +34,17 @@ interface BudgetModule {
   TIMELINE_ROUTE_MANIFEST: string;
   MATTER_WORKSPACE_MANIFEST: string;
   GENERATED_MESSAGES: string;
+  TODAY_FIRST_LOAD_BUDGET_BYTES: number;
+  firstLoad: (
+    routeChunks: string[],
+    sizes: Record<string, number>,
+    budget?: number,
+  ) => { files: string[]; total: number; budget: number; ok: boolean };
+  topContributors: (
+    files: string[],
+    sizes: Record<string, number>,
+    limit?: number,
+  ) => { file: string; gzipBytes: number }[];
   foreignValues: (en: unknown, others: unknown[]) => string[];
   localeLeak: (
     chunkSources: Record<string, string>,
@@ -302,6 +313,30 @@ describe('active-locale messages only (#174)', () => {
     ).toEqual([
       { file: 'raw.js', value },
       { file: 'escaped.js', value },
+    ]);
+  });
+});
+
+describe('/today first-load budget (#1256)', () => {
+  it('is the home budget plus the shell delta, never above them', () => {
+    expect(budget.TODAY_FIRST_LOAD_BUDGET_BYTES).toBe(
+      budget.BUDGET_BYTES + budget.WORKSPACE_SHELL_BUDGET_BYTES,
+    );
+  });
+
+  it('passes at the limit and fails one byte over, counting each chunk once', () => {
+    const limit = budget.TODAY_FIRST_LOAD_BUDGET_BYTES;
+    expect(budget.firstLoad(['a.js', 'a.js'], { 'a.js': limit }).ok).toBe(true);
+    const over = budget.firstLoad(['a.js', 'b.js'], { 'a.js': limit, 'b.js': 1 });
+    expect(over).toMatchObject({ total: limit + 1, ok: false });
+  });
+
+  it('ranks the largest chunks first for the bundle report', () => {
+    const sizes = { 'a.js': 10, 'b.js': 300, 'c.js': 300, 'd.js': 5 };
+    expect(budget.topContributors(['a.js', 'b.js', 'c.js', 'd.js', 'b.js'], sizes, 3)).toEqual([
+      { file: 'b.js', gzipBytes: 300 },
+      { file: 'c.js', gzipBytes: 300 },
+      { file: 'a.js', gzipBytes: 10 },
     ]);
   });
 });

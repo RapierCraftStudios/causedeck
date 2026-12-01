@@ -24,7 +24,10 @@ FROM ${NODE_IMAGE} AS runtime
 ENV NODE_ENV=production TZ=UTC WORKER_PORT=3003
 RUN apt-get update \
   && apt-get install -y --no-install-recommends tini \
+  && apt-get install -y --only-upgrade perl-base \
   && rm -rf /var/lib/apt/lists/* /var/cache/apt/*
+# The runtime only runs `node`; the base image's bundled npm carries a vulnerable node-tar (Trivy).
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 WORKDIR /app
 COPY --from=build /deploy /app
 # 1000 is the image's `node` user; numeric so Kubernetes/compose can enforce runAsNonRoot.

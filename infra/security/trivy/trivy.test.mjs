@@ -65,3 +65,15 @@ describe('workflows', () => {
     assert.match(images, /TRIVY_IMAGE: aquasec\/trivy:[\d.]+@sha256:[0-9a-f]{64}/);
   });
 });
+
+describe('runtime stages', () => {
+  for (const svc of ['web', 'api', 'admin', 'worker']) {
+    it(`runtime stages upgrade perl-base and drop bundled npm (${svc})`, () => {
+      const df = read(`../../docker/${svc}.Dockerfile`);
+      const runtime = df.slice(df.indexOf('AS runtime'));
+      assert.match(runtime, /apt-get install -y --only-upgrade perl-base/);
+      assert.match(runtime, /rm -rf \/usr\/local\/lib\/node_modules\/npm/);
+      assert.match(runtime, /ENTRYPOINT \["\/usr\/bin\/tini", "--"\]/);
+    });
+  }
+});

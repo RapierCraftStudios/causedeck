@@ -242,12 +242,12 @@ describe('judgment server actions', () => {
 });
 
 describe('citation and copilot links', () => {
-  it('appends the pinpoint to the citation', () => {
+  it('R4: appends the pinpoint to the citation', () => {
     expect(citationText('2024 INSC 1', 3, 12)).toBe('2024 INSC 1, p. 3, para 12');
     expect(citationText('2024 INSC 1', null, 0)).toBe('2024 INSC 1');
   });
 
-  it('opens the matter copilot with the judgment in context', () => {
+  it('R5: opens the matter copilot with the judgment in context', () => {
     expect(copilotHref('demo', MATTER, JUDGMENT)).toBe(
       `/w/demo/matters/${MATTER}/copilot?judgment=${JUDGMENT}`,
     );
@@ -276,7 +276,7 @@ const chooseMatter = async () => {
 };
 
 describe('JudgmentActions', () => {
-  it('copies the citation with its pinpoint', async () => {
+  it('R4: copies the citation with its pinpoint', async () => {
     const writeText = vi.fn(() => Promise.resolve());
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
     renderActions();
@@ -292,7 +292,7 @@ describe('JudgmentActions', () => {
     ).toBe(true);
   });
 
-  it('saves to a new note on the chosen matter and links to its research tab', async () => {
+  it('R2: saves to a new note on the chosen matter and links to its research tab', async () => {
     const { container } = renderActions();
     fireEvent.click(screen.getByText(t.save));
     await chooseMatter();
@@ -310,7 +310,7 @@ describe('JudgmentActions', () => {
     );
   });
 
-  it('inserts after the last block, and says so when the quote no longer verifies', async () => {
+  it('R3: inserts after the last block, and says so when the quote no longer verifies', async () => {
     core.insertAuthority.mockRejectedValueOnce(domainError('VALIDATION'));
     const { container } = renderActions();
     fireEvent.click(screen.getByText(t.insert));
@@ -339,7 +339,7 @@ describe('JudgmentActions', () => {
     });
   });
 
-  it('links to the matter copilot with the judgment once a matter is chosen', async () => {
+  it('R5: links to the matter copilot with the judgment once a matter is chosen', async () => {
     const { container } = renderActions();
     fireEvent.click(screen.getByText(t.ask));
     await chooseMatter();

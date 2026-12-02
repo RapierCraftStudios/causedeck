@@ -184,8 +184,8 @@ catalogs:
       specifier: 3.2.7
       version: 3.2.7
     alterlab:
-      specifier: 2.4.0
-      version: 2.4.0
+      specifier: 2.5.9
+      version: 2.5.9
     apca-w3:
       specifier: 0.1.9
       version: 0.1.9
@@ -1427,7 +1427,7 @@ importers:
     dependencies:
       alterlab:
         specifier: 'catalog:'
-        version: 2.4.0
+        version: 2.5.9
       parse5:
         specifier: 'catalog:'
         version: 8.0.1
@@ -6550,8 +6550,8 @@ packages:
   ajv@8.20.0:
     resolution: {integrity: sha512-Thbli+OlOj+iMPYFBVBfJ3OmCAnaSyNn4M1vz9T6Gka5Jt9ba/HIR56joy65tY6kx/FCF5VXNB819Y7/GUrBGA==}
 
-  alterlab@2.4.0:
-    resolution: {integrity: sha512-2LQa4fM4IUAfrwrY0H4+VLuloFKQetslVvrPo5tk637Gzu3MSWFdxQOBMIXNMrXkBVbmUjvoMybny0loFdiIhQ==}
+  alterlab@2.5.9:
+    resolution: {integrity: sha512-2kb4UQ21aRRjM1O8l4oeLTJiALHkRFySBE+Kb2xROx6Q+pHSelywpaHnHSwMX8JtVvGMul41PGL5tUPycae11w==}
 
   ansi-colors@4.1.3:
     resolution: {integrity: sha512-/6w/C21Pm1A7aZitlI5Ni/2J6FFQN8i1Cvz3kHABAAbw93v/NlvKdVOqz7CCWz/3iv/JplRSEEZ83XION15ovw==}
@@ -15698,7 +15698,7 @@ snapshots:
       json-schema-traverse: 1.0.0
       require-from-string: 2.0.2
 
-  alterlab@2.4.0:
+  alterlab@2.5.9:
     dependencies:
       axios: 1.20.0
     transitivePeerDependencies:

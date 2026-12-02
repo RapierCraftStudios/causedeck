@@ -174,3 +174,54 @@ describe('checkConflicts', () => {
     });
   });
 });
+
+describe('checkConflicts cause-list history (#631)', () => {
+  const SOURCE = 'in.ka.karnataka-hc.bengaluru:cause_list';
+  const seedList = async (tx: Parameters<typeof inWorkspace>[0], workspaceId: string) => {
+    await inWorkspace(tx, workspaceId, (s) =>
+      s.insert(schema.causeListParty).values({
+        workspaceId,
+        sourceId: SOURCE,
+        matchKey: 'WP/9/2026',
+        listDate: '2026-11-02',
+        partyName: 'Murugan Ilango',
+      }),
+    );
+  };
+
+  it('matches a stored list name on either side only while the flag is on', async () => {
+    await withTestDb(async (tx) => {
+      const { a, ua } = await seedTwoTenants(tx);
+      await seedList(tx, a.id);
+      const actor = { workspaceId: a.id, userId: ua };
+      const parties = [{ name: 'Ilango Murugan', side: 'client' as const }];
+      const on = await checkConflicts({ db: tx, flagEnabled: () => Promise.resolve(true) }, actor, {
+        parties,
+      });
+      expect(on.historyHits).toHaveLength(1);
+      expect(on.historyHits[0]).toMatchObject({ side: 'client', matchKey: 'WP/9/2026' });
+      const off = await checkConflicts(
+        { db: tx, flagEnabled: () => Promise.resolve(false) },
+        actor,
+        {
+          parties,
+        },
+      );
+      expect(off.historyHits).toEqual([]);
+      expect(off.hits).toEqual([]);
+    });
+  });
+
+  it('does not match a different name', async () => {
+    await withTestDb(async (tx) => {
+      const { a, ua } = await seedTwoTenants(tx);
+      await seedList(tx, a.id);
+      const r = await checkConflicts(
+        { db: tx, flagEnabled: () => Promise.resolve(true) },
+        { workspaceId: a.id, userId: ua },
+        { parties: [{ name: 'Kavitha Rao', side: 'adverse' }] },
+      );
+      expect(r.historyHits).toEqual([]);
+    });
+  });
+});

@@ -245,6 +245,8 @@ export interface CorpusDeps {
   plan?: PlanResolver;
   /** Stage durations of the plan and of each search (#1193); a facet-less retry reports its stages again. */
   onTiming?: SearchDeps['onTiming'];
+  /** Queues the PDF backfill of cited `pending-pdf` judgments (#1173); defaults to the pg-boss producer. */
+  enqueuePdfBackfill?: (judgmentIds: readonly string[]) => Promise<void>;
 }
 
 const hasFacets = (plan: ResearchPlan): boolean =>
@@ -321,6 +323,20 @@ export async function corpusSources(
         judgmentId: hit.judgmentId,
         text: cut(s.text),
       });
+    }
+  }
+  // A cited HF-only judgment has no confirmed page yet: fetch its PDF in the background (#1173).
+  const pending = Object.values(judgments)
+    .filter((j) => j.pinpointState === 'pending-pdf')
+    .map((j) => j.id);
+  if (pending.length > 0) {
+    const enqueue =
+      deps.enqueuePdfBackfill ??
+      (await import('../jobs/definitions/corpus-pdf-backfill.ts')).enqueuePdfBackfill;
+    try {
+      await enqueue(pending);
+    } catch {
+      // Best effort: the next answer citing it queues it again.
     }
   }
   return { sources, judgments, counts: result.counts };

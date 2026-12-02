@@ -45,6 +45,7 @@ import { captureRetention, systemCaptureRetention } from './definitions/capture-
 import { captureScan } from './definitions/capture-scan.ts';
 import { corpusBulkImport } from './definitions/corpus-bulk-import.ts';
 import { corpusHfImport } from './definitions/corpus-hf-import.ts';
+import { corpusPdfBackfill } from './definitions/corpus-pdf-backfill.ts';
 import { corpusEnrich } from './definitions/corpus-enrich.ts';
 import { corpusRedact } from './definitions/corpus-redact.ts';
 import { corpusEmbed } from './definitions/corpus-embed.ts';
@@ -252,6 +253,7 @@ export const registry = createRegistry([
   corpusPoll,
   corpusBulkImport,
   corpusHfImport,
+  corpusPdfBackfill,
   corpusRedact,
   corpusSegment,
   corpusEnrich,
@@ -343,6 +345,7 @@ export type JobMap = RegistryMap<
     typeof corpusPoll,
     typeof corpusBulkImport,
     typeof corpusHfImport,
+    typeof corpusPdfBackfill,
     typeof corpusRedact,
     typeof corpusSegment,
     typeof corpusEnrich,

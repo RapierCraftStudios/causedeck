@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { createEmbedGateway, createMockEmbedProvider } from '@causedeck/ai';
 import { schema, type Transaction } from '@causedeck/db';
 import { withTestDb } from '@causedeck/db/testing';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { corpusSources, tsQueryOf } from '../sources.ts';
 
@@ -103,9 +103,14 @@ describe('corpusSources', () => {
         tx,
         'Zygomorphic quarry blasting damaged the tenement and the licence was cancelled.',
       );
+      const enqueuePdfBackfill = vi.fn(() => Promise.resolve());
       const { judgments } = await corpusSources(tx, 'zygomorphic quarry blasting tenement', {
         embed: createEmbedGateway({ providers: [createMockEmbedProvider()] }),
+        enqueuePdfBackfill,
       });
+      // #1173: only the pending-pdf judgment is queued for its PDF.
+      expect(enqueuePdfBackfill).toHaveBeenCalledTimes(1);
+      expect(enqueuePdfBackfill).toHaveBeenCalledWith([pending]);
       expect(judgments[pending]?.pinpointState).toBe('pending-pdf');
       expect(judgments[pending]?.attribution).toBe(HF_ATTRIBUTION);
       expect(judgments[verified]?.pinpointState).toBe('verified');

@@ -86,6 +86,12 @@ export async function citedJudgmentsBySourceUrl(
   }
   const cited = new Map<string, CitedJudgment>();
   for (const [url, j] of byUrl) if (j !== null) cited.set(url, j);
+  // A draft cites a judgment whose pages are not confirmed yet: fetch its PDF (#1173), best effort.
+  const pending = [...cited.values()].filter((j) => j.pinpointState === 'pending-pdf');
+  if (pending.length > 0) {
+    const { enqueuePdfBackfill } = await import('../jobs/definitions/corpus-pdf-backfill.ts');
+    await enqueuePdfBackfill(pending.map((j) => j.id));
+  }
   return cited;
 }
 

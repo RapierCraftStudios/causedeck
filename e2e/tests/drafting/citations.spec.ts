@@ -89,6 +89,8 @@ test.describe('drafting citations', () => {
       const good = item(/at p\. 2/);
       await expect(good.getByText('Verified', { exact: true })).toBeVisible();
       await expect(good.locator('[data-slot="citation-reason"]')).toHaveCount(0);
+      // A judgment whose pages came from the court PDF carries no page-pending label (#1172).
+      await expect(good.locator('[data-slot="citation-page-pending"]')).toHaveCount(0);
       await expect(good.getByRole('link', { name: 'Open source' })).toHaveAttribute(
         'href',
         `/w/${DRAFTING_WORKSPACE}/research/judgments/${judgmentId}?page=${String(CITED_PAGE)}#cited`,

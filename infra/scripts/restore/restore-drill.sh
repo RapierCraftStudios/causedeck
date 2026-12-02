@@ -116,7 +116,7 @@ KEY_MOUNT=(-v "$WALG_LIBSODIUM_KEY_PATH:/run/walg.key:ro")
 if ! docker run --rm "${LABELS[@]}" --network "$NET" --user postgres "${WALG_ENV[@]}" "${KEY_MOUNT[@]}" \
   -v "$ID:/var/lib/postgresql/data" "$IMAGE" bash -euc '
     cd /var/lib/postgresql/data
-    wal-g backup-fetch . LATEST
+    wal-g backup-fetch /var/lib/postgresql/data LATEST
     { echo "restore_command = '"'"'wal-g wal-fetch %f %p'"'"'"
       echo "archive_mode = off"
       if [ "$0" = latest ]; then touch standby.signal

@@ -61,7 +61,7 @@ docker run --rm --user postgres \
   -v "$WALG_LIBSODIUM_KEY_PATH:/run/walg.key:ro" -v "$TARGET_VOLUME:/var/lib/postgresql/data" \
   "$IMAGE" bash -euc '
     cd /var/lib/postgresql/data
-    wal-g backup-fetch . LATEST
+    wal-g backup-fetch /var/lib/postgresql/data LATEST
     { echo "restore_command = '"'"'wal-g wal-fetch %f %p'"'"'"
       if [ "$0" != latest ]; then echo "recovery_target_time = '"'"'$0'"'"'"; echo "recovery_target_action = '"'"'promote'"'"'"; fi
     } >> postgresql.auto.conf

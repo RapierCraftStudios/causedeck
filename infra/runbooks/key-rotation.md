@@ -1,7 +1,7 @@
 # Runbook: key rotation
 
 Owner: Engineering lead
-Last drilled: not yet drilled
+Last drilled: 2026-12-01, technical drill on scratch copies (KEK re-wrap, backup key), sign-off pending ([record](drills/2026-12-01-key-rotation.md))
 
 ## Purpose
 

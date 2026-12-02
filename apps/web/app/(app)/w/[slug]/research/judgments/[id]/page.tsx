@@ -113,6 +113,8 @@ export default async function JudgmentReaderPage({ params, searchParams }: Reade
     judgment.attribution === null ? null : t('attribution', { attribution: judgment.attribution }),
     judgment.licence === null ? null : t('licence', { licence: judgment.licence }),
   ].filter((line): line is string => line !== null);
+  // Text from a plain-text dataset whose pages are not confirmed against the PDF yet (#1172).
+  const pagePending = judgment.pinpointState === 'pending-pdf';
   const title =
     judgment.title ?? (judgment.titleMasked ? t('maskedTitle') : (judgment.neutralCitation ?? t('untitled')));
   const facts: [string, string][] = [
@@ -177,6 +179,15 @@ export default async function JudgmentReaderPage({ params, searchParams }: Reade
           page={target?.pageNo ?? null}
           para={citedPara?.number ?? null}
         />
+        {pagePending ? (
+          <p
+            data-slot="reader-page-pending"
+            role="note"
+            className="border-line rounded-md border p-2 text-sm"
+          >
+            {t('pagePendingNotice')}
+          </p>
+        ) : null}
       </header>
 
       {judgment.pages.map((page) => {
@@ -195,7 +206,9 @@ export default async function JudgmentReaderPage({ params, searchParams }: Reade
               id={`reader-page-${String(page.pageNo)}`}
               className="text-muted-foreground text-xs font-medium tabular-nums"
             >
-              {t('page', { page: page.pageNo })}
+              {pagePending
+                ? t('pagePendingPage', { page: page.pageNo })
+                : t('page', { page: page.pageNo })}
             </h2>
             {page.paragraphs.map((p, index) => {
               const cited = citedIndex === index;

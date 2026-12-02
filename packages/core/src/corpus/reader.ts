@@ -42,7 +42,12 @@ export interface JudgmentForReader {
   hasPdf: boolean;
   /** The licence of the dataset the text came from (`CC-BY-4.0`); null for a court site. */
   licence: string | null;
-  /** The attribution that licence requires, as stored by the import; null when none is stored. */
+  /**
+   * `judgment.pinpoint_state` (#1172): `pending-pdf` when the text came from a plain-text dataset and the
+   * page numbers are not yet confirmed against the PDF; the reader labels them "page pending".
+   */
+  pinpointState: 'verified' | 'pending-pdf';
+  /** `judgment.attribution`: the dataset credit shown with the text; null when none is stored. */
   attribution: string | null;
   pages: ReaderPage[];
 }
@@ -69,6 +74,7 @@ export async function getJudgmentForReader(
       licence: sql<
         string | null
       >`coalesce(${judgment.licence}, ${judgment.provenance}->>'licence')`,
+      pinpointState: judgment.pinpointState,
       attribution: judgment.attribution,
     })
     .from(judgment)
@@ -87,6 +93,7 @@ export async function getJudgmentForReader(
     bench: row.bench,
     hasPdf: servablePdf(row) !== null,
     licence: blankToNull(row.licence),
+    pinpointState: row.pinpointState === 'pending-pdf' ? 'pending-pdf' : 'verified',
     attribution: blankToNull(row.attribution),
     pages: [...row.redactedText]
       .sort((a, b) => a.pageNo - b.pageNo)

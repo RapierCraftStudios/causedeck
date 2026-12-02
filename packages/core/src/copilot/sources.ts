@@ -23,6 +23,7 @@ import {
   type PlanResolver,
   type ResearchPlan,
   type SearchCounts,
+  type SearchDeps,
 } from '@causedeck/intelligence';
 import { sql } from 'drizzle-orm';
 
@@ -55,6 +56,14 @@ export interface JudgmentRef {
   neutralCitation: string | null;
   /** The corpus record the claim links to, from the stored judgment. */
   sourceUrl: string | null;
+  /**
+   * `judgment.pinpoint_state` (#1172): `pending-pdf` when the text came from a plain-text dataset and
+   * its page numbers are not yet confirmed against the PDF, so claims from it are labelled "page pending".
+   * Absent on answers stored before #1172, which read as `verified`.
+   */
+  pinpointState?: 'verified' | 'pending-pdf';
+  /** `judgment.attribution`: the dataset credit shown with the source; null or absent when none is required. */
+  attribution?: string | null;
 }
 
 export interface GatheredSources {
@@ -234,6 +243,8 @@ export interface CorpusDeps {
   rerank?: RerankGateway;
   /** The planner model (`plan_research_query`); without one the rules plan the question. */
   plan?: PlanResolver;
+  /** Stage durations of the plan and of each search (#1193); a facet-less retry reports its stages again. */
+  onTiming?: SearchDeps['onTiming'];
 }
 
 const hasFacets = (plan: ResearchPlan): boolean =>
@@ -281,8 +292,11 @@ export async function corpusSources(
     embed,
     rerank,
     lexicalOnly: active.model === MOCK_EMBED_MODEL,
+    ...(deps.onTiming === undefined ? {} : { onTiming: deps.onTiming }),
   };
+  const planStart = performance.now();
   const plan = await planQuery(question, deps.plan);
+  deps.onTiming?.('plan', performance.now() - planStart);
   let result = await searchCorpusWithPlan(search, plan, { answer: false });
   if (result.hits.length === 0 && hasFacets(plan)) {
     result = await searchCorpusWithPlan(search, withoutFacets(plan), { answer: false });
@@ -298,6 +312,8 @@ export async function corpusSources(
         court: hit.court,
         neutralCitation: citableReference(hit.neutralCitation, hit.caseNumbers),
         sourceUrl: hit.sourceUrl,
+        pinpointState: hit.pinpointState ?? 'verified',
+        attribution: hit.attribution ?? null,
       };
       sources.push({
         id: `seg:${s.segmentId}`,

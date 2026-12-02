@@ -1,7 +1,7 @@
 // First-try accuracy over a labelled captcha set (#492). A set is a directory of image files, each
 // with a sibling `<stem>.txt` holding the expected answer. First try means one `solve` call per
-// sample, no retry and no paid tier. The 500+ real labelled set is a human deliverable; the repo
-// only ships a tiny synthetic sample under `fixtures/synthetic-captchas`.
+// sample, no retry and no paid tier. The real eCourts set is `fixtures/ecourts-captchas`; a tiny
+// synthetic sample lives under `fixtures/synthetic-captchas`.
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
@@ -29,6 +29,15 @@ export function loadLabelledSet(dir: string): LabelledSample[] {
     samples.push({ name: file, image: new Uint8Array(readFileSync(path.join(dir, file))), label });
   }
   return samples;
+}
+
+/** Every `every`-th sample (the last of each group) is held out; the rest train. Deterministic. */
+export function splitHeldOut<T>(samples: readonly T[], every = 4): { train: T[]; heldOut: T[] } {
+  const n = Math.max(2, every);
+  return {
+    train: samples.filter((_, i) => i % n !== n - 1),
+    heldOut: samples.filter((_, i) => i % n === n - 1),
+  };
 }
 
 export interface AccuracyReport {

@@ -5,8 +5,12 @@
 import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 
-import { loadLabelledSet, measureAccuracy } from '../src/captcha/accuracy.ts';
-import { ECOURTS_TEMPLATES_PATH, createEcourtsEngine } from '../src/captcha/ecourts-engine.ts';
+import { loadLabelledSet, measureAccuracy, splitHeldOut } from '../src/captcha/accuracy.ts';
+import {
+  ECOURTS_SEGMENTATION,
+  ECOURTS_TEMPLATES_PATH,
+  createEcourtsEngine,
+} from '../src/captcha/ecourts-engine.ts';
 import { createLocalSolver } from '../src/captcha/solver.ts';
 import { trainGlyphTemplates } from '../src/captcha/template-ocr.ts';
 
@@ -23,9 +27,12 @@ const out = path.resolve(flag('--out') ?? ECOURTS_TEMPLATES_PATH);
 const every = Math.max(2, Number(flag('--holdout-every') ?? '4'));
 
 const samples = loadLabelledSet(dir);
-const heldOut = samples.filter((_, i) => i % every === every - 1);
-const train = samples.filter((_, i) => i % every !== every - 1);
-const { templates, used, skipped } = trainGlyphTemplates(train);
+const { train, heldOut } = splitHeldOut(samples, every);
+const { templates, used, skipped } = trainGlyphTemplates(train, ECOURTS_SEGMENTATION);
+// Three decimals are enough for ink fractions and keep the committed file small.
+for (const vectors of Object.values(templates.glyphs))
+  for (const v of vectors) v.forEach((x, i) => (v[i] = Math.round(x * 1000) / 1000));
+templates.trainedOn = train.map((sample) => sample.name);
 writeFileSync(out, `${JSON.stringify(templates)}\n`);
 
 const report = await measureAccuracy(

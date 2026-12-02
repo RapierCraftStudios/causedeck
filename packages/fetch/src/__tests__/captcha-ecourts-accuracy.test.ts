@@ -1,7 +1,6 @@
 // The accuracy gate for the in-house eCourts solver (#492, D-053): first-try accuracy of the default
-// engine over the committed real labelled set, and the rule that the paid tier runs only after a
-// local failure, within its cap. The 90% bar binds once the set reaches 500 samples; below that
-// the test measures and reports instead (a small set is not the real measurement).
+// engine on the HELD-OUT part of the committed real labelled set (templates never saw it), and the
+// rule that the paid tier runs only after a local failure, within its cap.
 import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -11,6 +10,7 @@ import {
   createSolverChain,
   loadLabelledSet,
   measureAccuracy,
+  splitHeldOut,
   type CaptchaSolver,
 } from '../index.ts';
 import { createEcourtsEngine, loadEcourtsTemplates } from '../captcha/ecourts-engine.ts';
@@ -19,32 +19,38 @@ const SET = path.join(import.meta.dirname, '../../fixtures/ecourts-captchas');
 const MIN_SET = 500;
 const BAR = 0.9;
 const samples = loadLabelledSet(SET);
+const { heldOut } = splitHeldOut(samples);
+const templates = loadEcourtsTemplates();
 
 describe('eCourts in-house solver accuracy', () => {
-  it('has a real labelled set of eCourts captcha PNGs with six-character labels', () => {
-    expect(samples.length).toBeGreaterThan(0);
+  it('has a real labelled set of 500+ eCourts captcha PNGs with six-character labels', () => {
+    expect(samples.length).toBeGreaterThanOrEqual(MIN_SET);
     for (const sample of samples) {
       expect(sample.name).toMatch(/\.png$/);
       expect(sample.label).toMatch(/^[a-z0-9]{6}$/);
     }
   });
 
-  it('measures first-try accuracy without ever guessing (unreadable counts as a miss)', async () => {
-    const report = await measureAccuracy(
-      samples,
-      createLocalSolver(createEcourtsEngine(loadEcourtsTemplates()), {}),
-    );
-    expect(report.total).toBe(samples.length);
-    expect(report.correct + report.unreadable + report.wrong.length).toBe(report.total);
+  it('never trained on a held-out sample', () => {
+    expect(templates?.trainedOn).toBeDefined();
+    const trained = new Set(templates?.trainedOn);
+    expect(trained.size).toBeGreaterThan(0);
+    for (const sample of heldOut) expect(trained.has(sample.name)).toBe(false);
   });
 
-  it.runIf(samples.length >= MIN_SET)(`reaches ${String(BAR * 100)}% on the 500+ set`, async () => {
-    const report = await measureAccuracy(
-      samples,
-      createLocalSolver(createEcourtsEngine(loadEcourtsTemplates()), {}),
-    );
-    expect(report.firstTryAccuracy).toBeGreaterThanOrEqual(BAR);
-  });
+  it(
+    `reaches ${String(BAR * 100)}% first-try on the held-out split (unreadable counts as a miss)`,
+    { timeout: 120_000 },
+    async () => {
+      const report = await measureAccuracy(
+        heldOut,
+        createLocalSolver(createEcourtsEngine(templates), {}),
+      );
+      expect(report.total).toBe(heldOut.length);
+      expect(report.correct + report.unreadable + report.wrong.length).toBe(report.total);
+      expect(report.firstTryAccuracy).toBeGreaterThanOrEqual(BAR);
+    },
+  );
 
   it('returns null for every image when there are no templates', async () => {
     const engine = createEcourtsEngine(null);

@@ -12,10 +12,17 @@ Status (2026-12-02): 579 labelled samples. ec-0001..0034 are the original lane s
 were collected by `captcha:collect` (direct fetch, 2 s interval, fresh session per image) and labelled
 by an agent from contact sheets; 41 unreadable ones were excluded. A blind re-read of 54 random samples
 (10%) found 0 disagreements (same reader, so ambiguous-glyph errors are not independent; see
-manifest.json). Measured: with no templates the engine reads 0/579 (returns null); after `captcha:train`
-(435 train, 144 held out) the held-out first-try accuracy is 63.9%. The 90% bar is NOT met, so the
-accuracy test (which binds from 500 samples) fails by design until the engine improves; D8 stays
-withheld. `templates.json` is not committed. Next step: better segmentation for the light-grey
-noisy variant (about 1 in 4 images has curved or diagonal lines and a lighter tone).
+manifest.json).
 
-`templates.json` (written by `captcha:train`) is absent until a training run reads at least one glyph.
+Engine: tone-aware ink mask (the commonest non-background tone is the glyph; darker strokes drawn over
+the text are dropped, then a 3x3 opening removes thin noise), segmentation by recognition (cut candidates
+at valleys of the column ink profile, dynamic programming over exactly six glyphs), 8x12 ink grid plus
+shape cues, class score = mean of the two nearest templates. Measured by `captcha:train`: held-out
+first-try accuracy 94.4% (136/144; 435 train, 144 held out, every 4th sample); other splits: 95.7%
+(every 5th) and 90.7% (every 3rd). The 90% bar is met; the accuracy test checks the held-out split only
+and that `templates.json` (`trainedOn`) never saw it.
+
+Retrain: `pnpm --filter @causedeck/fetch captcha:train` rewrites `templates.json` (about 1 MB) from the
+non-held-out samples.
+
+`templates.json` is written by `captcha:train` and committed; without it the engine returns null.

@@ -21,9 +21,17 @@ export function loadEcourtsTemplates(file: string = ECOURTS_TEMPLATES_PATH): Gly
   return JSON.parse(readFileSync(file, 'utf8')) as GlyphTemplates;
 }
 
+/** Light-grey glyphs under darker curved lines: modal-background ink, line removal, six glyphs. */
+export const ECOURTS_SEGMENTATION = {
+  denoise: true,
+  targetCount: ECOURTS_CAPTCHA_LENGTH,
+  searchCuts: true,
+} as const;
+
 export function createEcourtsEngine(templates: GlyphTemplates | null): OcrEngine {
   if (templates === null) return { recognize: () => Promise.resolve(null) };
   return createTemplateOcrEngine(templates, {
+    ...ECOURTS_SEGMENTATION,
     minLength: ECOURTS_CAPTCHA_LENGTH,
     maxLength: ECOURTS_CAPTCHA_LENGTH,
   });

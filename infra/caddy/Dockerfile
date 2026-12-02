@@ -4,8 +4,9 @@ ARG CADDY_VERSION=2.10.2
 FROM caddy:${CADDY_VERSION}-builder-alpine AS build
 # mholt/caddy-ratelimit has no tagged releases: pinned by commit.
 ARG RATELIMIT_COMMIT=5625512f24f6f59d6f64fb3aafe5eecff0b286db
-# The builder image sets ENV CADDY_VERSION=v2.x (with the "v"), which overrides the ARG in this stage:
-# strip any leading "v" so xcaddy never sees "vv2.x" ("invalid characters in version").
+# The pre-FROM ARG is out of scope here, so the shell sees the builder image's own
+# ENV CADDY_VERSION=v2.10.2 (an ENV also wins over a redeclared ARG). Strip and re-add the `v` so
+# either form gives v2.10.2; `v${CADDY_VERSION}` became `vv2.10.2` and xcaddy failed (#1104).
 RUN xcaddy build "v${CADDY_VERSION#v}" --with github.com/mholt/caddy-ratelimit@${RATELIMIT_COMMIT}
 
 FROM caddy:${CADDY_VERSION}-alpine

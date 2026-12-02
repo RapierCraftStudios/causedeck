@@ -16,6 +16,27 @@ async function openMatters(page: Page, asUser: AsUser) {
   await shellReady(page);
 }
 
+// The flag list ("Since 2026-12-01", "No next date since …") and the matters table's Updated column
+// render the server's real date, so the shot changed every day. Pin them to the date the committed
+// baselines show (regenerated 2026-12-01, run 46603537713) rather than regenerating every baseline.
+const BASELINE_ISO = '2026-12-01';
+const BASELINE_DAY = '01 Dec 2026';
+async function pinDates(page: Page) {
+  await page.evaluate(
+    ([iso, day]) => {
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        const text = n.textContent ?? '';
+        const next = text
+          .replace(/\b\d{4}-\d{2}-\d{2}\b/g, iso)
+          .replace(/\b\d{2} [A-Z][a-z]{2} \d{4}\b/g, day);
+        if (next !== text) n.textContent = next;
+      }
+    },
+    [BASELINE_ISO, BASELINE_DAY] as const,
+  );
+}
+
 test.describe('stale-matter attention', () => {
   test(
     'the badge opens the flags grouped by rule, operable by keyboard',
@@ -30,6 +51,7 @@ test.describe('stale-matter attention', () => {
       // Like the other @visual shots: compare only once a baseline exists (e2e/README.md).
       const baseline = testInfo.snapshotPath('attention-open.png', { kind: 'screenshot' });
       if (testInfo.config.updateSnapshots !== 'none' || existsSync(baseline)) {
+        await pinDates(page);
         await expect(page).toHaveScreenshot('attention-open.png');
       }
 

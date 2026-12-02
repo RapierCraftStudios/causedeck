@@ -135,6 +135,7 @@ export function CitationPanel({
             <li
               key={citation.id}
               data-citation-id={citation.id}
+              data-block-id={citation.blockId}
               className="border-line flex flex-col gap-1 rounded-md border p-2"
             >
               <div className="flex flex-wrap items-center gap-2">

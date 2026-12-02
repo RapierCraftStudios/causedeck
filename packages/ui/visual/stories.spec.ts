@@ -13,6 +13,14 @@ for (const { id, title, name, theme, width, snapshot } of cases) {
     await page.goto(storyUrl(id, theme));
     // Storybook adds `sb-show-main` once the story has rendered (`sb-show-errordisplay` on error).
     await expect(page.locator('body')).toHaveClass(/sb-show-main/);
+    // Play-driven stories (an opened dialog) only reach their target state once `play` finishes.
+    await page.waitForFunction(() => {
+      const preview = (
+        window as unknown as { __STORYBOOK_PREVIEW__?: { currentRender?: { phase?: string } } }
+      ).__STORYBOOK_PREVIEW__;
+      const phase = preview?.currentRender?.phase;
+      return phase === undefined || ['played', 'completed', 'errored', 'aborted'].includes(phase);
+    });
     await page.evaluate(() => document.fonts.ready);
     await expect(page).toHaveScreenshot(snapshot.split('/'), { fullPage: true });
   });

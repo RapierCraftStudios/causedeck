@@ -68,6 +68,8 @@ export const WARM_WORKSPACE_PATHS: readonly string[] = [
 
 const CONCURRENCY = 4;
 const PER_REQUEST_MS = 20_000;
+/** One settle request: above the e2e connect timeout (server-pool.ts), so a hung connect fails first. */
+const SETTLE_REQUEST_MS = 12_000;
 const WARM_WORKSPACE = 'chennai-solo';
 /** The owner session saved by global-setup.ts (same path as fixtures/auth.ts `storageStatePath`). */
 const OWNER_STATE = path.join(
@@ -116,4 +118,45 @@ export async function warmServer(port: number, budgetMs = 60_000): Promise<void>
     }
   };
   await Promise.all(Array.from({ length: CONCURRENCY }, run));
+}
+
+/**
+ * Make the server's own database pools reconnect after a reset, before the test's first request
+ * does (#1228). The reset kills the server's pooled sockets and re-clones the database; a reconnect
+ * that then hangs waits out the connect timeout, which is the whole test budget. Each round hits
+ * `/readyz` (app pool) and a signed-in page (session lookup on the auth pool); a failed round is
+ * retried on fresh sockets. Throws when the server never answers within `budgetMs`.
+ */
+export async function settleServer(port: number, budgetMs = 45_000): Promise<void> {
+  const origin = originFor(port);
+  let cookie = '';
+  try {
+    cookie = cookieHeader();
+  } catch {
+    // No saved session: settle on the readiness probe only.
+  }
+  const urls = [`${origin}/readyz`, ...(cookie ? [`${origin}/w/${WARM_WORKSPACE}/help`] : [])];
+  const deadline = Date.now() + budgetMs;
+  let lastError: unknown;
+  while (Date.now() < deadline) {
+    try {
+      for (const url of urls) {
+        const response = await fetch(url, {
+          headers: { cookie, origin },
+          signal: AbortSignal.timeout(SETTLE_REQUEST_MS),
+        });
+        await response.arrayBuffer();
+        if (response.status >= 500) throw new Error(`${url} answered ${String(response.status)}`);
+      }
+      return;
+    } catch (error) {
+      lastError = error;
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+  }
+  throw new Error(
+    `e2e: server at ${origin} did not settle after a reset: ${
+      lastError instanceof Error ? lastError.message : String(lastError)
+    }`,
+  );
 }

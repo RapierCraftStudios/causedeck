@@ -6,7 +6,7 @@ import { test as base } from '@playwright/test';
 
 import { resetWorkerDb, workerDbName } from '../support/db-reset.ts';
 import { startServer, workerPort, type RunningServer } from '../support/server-pool.ts';
-import { warmServer } from '../support/warm.ts';
+import { settleServer, warmServer } from '../support/warm.ts';
 
 export interface WorkerDb {
   /** Database name (`causedeck_e2e_w<N>`). */
@@ -64,6 +64,8 @@ export const test = base.extend<DbFixtures, WorkerFixtures>({
   db: [
     async ({ workerDb, workerServer }, use, testInfo) => {
       const ms = await workerDb.reset();
+      // Let the server's pools reconnect to the fresh clone now, not inside the timed test (#1228).
+      await settleServer(workerPort(testInfo.parallelIndex));
       testInfo.annotations.push({ type: 'db-reset-ms', description: String(ms) });
       const since = workerServer.logs().length;
       await use(workerDb);

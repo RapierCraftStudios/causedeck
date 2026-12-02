@@ -83,6 +83,13 @@ export const INSIGHTS_ROUTE_BUDGET_BYTES = ROUTE_CHUNK_BUDGET_BYTES;
 export const INSIGHTS_ROUTE_MANIFEST =
   'server/app/(app)/w/[slug]/insights/page_client-reference-manifest.js';
 
+/**
+ * The Court-Day Board (`/w/[slug]/today`) loads the home route's code plus the shell (#1256): its whole
+ * first load may not exceed the home budget plus the shell delta, so growth of any part of it trips
+ * the gate instead of waiting for the report-only Lighthouse job. Nothing above is raised.
+ */
+export const TODAY_FIRST_LOAD_BUDGET_BYTES = BUDGET_BYTES + WORKSPACE_SHELL_BUDGET_BYTES;
+
 /** Unique `.js` chunk paths (relative to `.next/`) the home route loads initially. */
 export function initialChunks(buildManifest, clientReferenceManifest) {
   const files = [
@@ -121,6 +128,21 @@ export function shellDelta(homeChunks, routeChunks, sizes, budget = WORKSPACE_SH
   const files = [...new Set(routeChunks)].filter((file) => !home.has(file)).sort();
   const total = files.reduce((sum, file) => sum + (sizes[file] ?? 0), 0);
   return { files, total, budget, ok: total <= budget };
+}
+
+/** Gzip size of every initial chunk of a route against its total first-load budget. */
+export function firstLoad(routeChunks, sizes, budget = TODAY_FIRST_LOAD_BUDGET_BYTES) {
+  const files = [...new Set(routeChunks)].sort();
+  const total = files.reduce((sum, file) => sum + (sizes[file] ?? 0), 0);
+  return { files, total, budget, ok: total <= budget };
+}
+
+/** The `limit` largest chunks first (ties by name): the contributors the bundle report lists. */
+export function topContributors(files, sizes, limit = 10) {
+  return [...new Set(files)]
+    .map((file) => ({ file, gzipBytes: sizes[file] ?? 0 }))
+    .sort((a, b) => b.gzipBytes - a.gzipBytes || a.file.localeCompare(b.file))
+    .slice(0, limit);
 }
 
 /** Catalog folder written by `pnpm i18n:types` in @causedeck/i18n. */
@@ -261,6 +283,15 @@ function main() {
     `${kb(insights.total).padStart(10)}  route delta (budget ${kb(insights.budget)} gzip)`,
   );
 
+  const today = firstLoad(routeChunks, gzipBytes);
+  console.log(`\n/today first load (${WORKSPACE_ROUTE_MANIFEST}), largest chunks:`);
+  for (const entry of topContributors(routeChunks, gzipBytes)) {
+    console.log(`${kb(entry.gzipBytes).padStart(10)}  ${entry.file}`);
+  }
+  console.log(
+    `${kb(today.total).padStart(10)}  /today first load (budget ${kb(today.budget)} gzip)`,
+  );
+
   const readCatalog = (locale) =>
     JSON.parse(readFileSync(path.join(appDir, GENERATED_MESSAGES, `${locale}.json`), 'utf8'));
   const leaks = localeLeak(
@@ -324,6 +355,10 @@ function main() {
     console.error(
       `Practice insights route ${INSIGHTS_ROUTE_MANIFEST} adds more initial JS than its budget.`,
     );
+    failed = true;
+  }
+  if (!today.ok) {
+    console.error('/today first-load JS is over budget (home budget plus the shell delta).');
     failed = true;
   }
   if (failed) process.exit(1);

@@ -108,10 +108,14 @@ export function serverEnv(
     AUTH_GOOGLE_ENABLED: 'false',
     SENTRY_ENABLED: 'false',
     LOG_LEVEL: 'info',
-    // Each test drops and re-clones the worker database, which stalls a shared runner's Postgres
-    // for seconds; the pool's production default (5 s) then fails the next request with
-    // CONNECT_TIMEOUT (#995). A longer wait here only absorbs the stall; no test relies on it.
-    DB_CONNECT_TIMEOUT_SECONDS: '30',
+    // Each test drops and re-clones the worker database under this long-lived server, killing its
+    // pooled sockets (`with (force)`). The next reconnect can hang until postgres.js `connect_timeout`
+    // (`write CONNECT_TIMEOUT`, #995, #1228): the timer runs until the connection is ready, so 30 s
+    // meant a hang consumed the whole 30 s test. Which pool hangs (app or auth, and why after the
+    // viewer test in people.spec.ts) is unconfirmed: the CI server-log attachment is truncated.
+    // A short timeout makes a hung connect fail fast; the `db` fixture then settles the server
+    // (warm.ts `settleServer`) and retries on fresh sockets before the test starts.
+    DB_CONNECT_TIMEOUT_SECONDS: '5',
   };
 }
 

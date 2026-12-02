@@ -1,5 +1,14 @@
 // The Hugging Face text importer (#1171, D-053).
 export {
+  BACKFILL_MAX_METADATA_FILES,
+  BACKFILL_MIN_OVERLAP,
+  backfillJudgmentPdf,
+  fetchPdfByCnr,
+  pdfMatchesText,
+  type HfBackfillDeps,
+  type HfBackfillOutcome,
+} from './backfill.ts';
+export {
   DEFAULT_HF_BUDGET,
   drizzleHfImportStore,
   hfArchiveKey,

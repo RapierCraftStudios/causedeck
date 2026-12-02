@@ -114,6 +114,30 @@ export async function ingestJudgment(
     : { status: stored.status, judgmentId: stored.judgmentId, sha256: stored.sha256 };
 }
 
+/** The text layer per page of a PDF; null when it cannot be read. Shared by `storeJudgment` and the HF PDF backfill (#1173). */
+export async function readJudgmentPages(
+  deps: StoreDeps,
+  bytes: Uint8Array,
+): Promise<PdfPageText[] | null> {
+  try {
+    return await (deps.readPdf ?? readPdfText)(bytes);
+  } catch {
+    return null;
+  }
+}
+
+/** Upload the original PDF when a blob store is given; the key it is stored at, else null. */
+export async function storeOriginalPdf(
+  deps: StoreDeps,
+  sha256: string,
+  bytes: Uint8Array,
+): Promise<string | null> {
+  if (deps.blobs === undefined || deps.blobs === null) return null;
+  const key = corpusBlobKey(sha256);
+  await deps.blobs.put(key, bytes, 'application/pdf');
+  return key;
+}
+
 /**
  * Store the bytes of one judgment: dedupe on sha256, read the text layer, upload the PDF when a blob
  * store is given, insert the row and queue every page without a usable text layer for OCR. Shared by
@@ -138,12 +162,8 @@ export async function storeJudgment(
   if (existing !== undefined)
     return { status: 'duplicate', judgmentId: existing.id, sha256, pages: 0 };
 
-  let pages: PdfPageText[];
-  try {
-    pages = await (deps.readPdf ?? readPdfText)(input.bytes);
-  } catch {
-    return { status: 'unreadable', sha256, pages: 0 };
-  }
+  const pages = await readJudgmentPages(deps, input.bytes);
+  if (pages === null) return { status: 'unreadable', sha256, pages: 0 };
   const header = extractJudgmentHeader(pages.map((p) => p.text));
   const meta = input.metadata ?? {};
   const neutralCitation = header.neutralCitation ?? meta.neutralCitation ?? null;
@@ -158,11 +178,7 @@ export async function storeJudgment(
   // Anonymised before it is stored (#892): the placeholder mapping is dropped inside `redactJudgment`.
   const redacted = redactJudgment({ pages, bench });
 
-  let blobKey: string | null = null;
-  if (deps.blobs !== undefined && deps.blobs !== null) {
-    blobKey = corpusBlobKey(sha256);
-    await deps.blobs.put(blobKey, input.bytes, 'application/pdf');
-  }
+  const blobKey = await storeOriginalPdf(deps, sha256, input.bytes);
 
   const [row] = await deps.db
     .insert(judgment)

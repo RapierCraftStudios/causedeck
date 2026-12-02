@@ -15,7 +15,7 @@ import {
 } from '@causedeck/adapters/workbench';
 
 import { escapeRe, isSafeToken, isInstitution } from './names.ts';
-import { collectEntities, type Entity } from './roles.ts';
+import { collectEntities, type Entity, type PersonRole } from './roles.ts';
 import { detectSensitiveCategory, type SensitiveCategory } from './sensitive.ts';
 import { REDACTION_VERSION } from './version.ts';
 
@@ -81,13 +81,33 @@ function stripPii(text: string, sensitive: boolean): string {
   return out;
 }
 
+/** The persons named in a published title, side by side; the first side leads the case. */
+function titleParties(
+  title: string | null,
+  firstText: string,
+): { name: string; role: PersonRole }[] {
+  if (title === null) return [];
+  const appeal = /\bappellant/i.test(firstText);
+  const sides = title.split(/\s+v\.\s+/);
+  const out: { name: string; role: PersonRole }[] = [];
+  sides.forEach((side, i) => {
+    const role: PersonRole = i === 0 ? (appeal ? 'appellant' : 'petitioner') : 'respondent';
+    for (const part of side.split(/\s*(?:,|&|\band\b)\s*/i)) {
+      if (!/^(?:others|ors\.?|anr\.?|another)$/i.test(part.trim()) && part.trim() !== '') {
+        out.push({ name: part.trim(), role });
+      }
+    }
+  });
+  return out;
+}
+
 function surfacesOf(entities: readonly Entity[], keptTokens: ReadonlySet<string>) {
   const out = new Map<string, string>();
   for (const e of entities) {
     for (const n of e.names) out.set(n.toLowerCase().replace(/\s+/g, ' '), e.label);
   }
   for (const e of entities) {
-    for (const t of e.tokens) {
+    for (const t of e.exact === true ? [] : e.tokens) {
       if (!isSafeToken(t) || keptTokens.has(t) || out.has(t)) continue;
       out.set(t, e.label);
     }
@@ -195,6 +215,7 @@ export function redactJudgment(input: RedactInput): RedactionResult {
   const { entities, kept } = collectEntities(texts, {
     bench: input.bench ?? [],
     sensitive,
+    titleParties: titleParties(rawTitle, texts[0] ?? ''),
     extraNames: [...(input.extraNames ?? []), ...(input.resolved ?? [])],
   });
   const surfaces = surfacesOf(entities, tokenSet(kept));
@@ -214,9 +235,9 @@ export function redactJudgment(input: RedactInput): RedactionResult {
     applyEntities(stripPii(t, sensitive), keptRe, [], surfaces, surfaceRe);
 
   const pages = input.pages.map((p) => ({ pageNo: p.pageNo, text: apply(p.text) }));
-  const titleMasked = sensitive;
-  let caseTitle = rawTitle;
-  if (titleMasked) caseTitle = rawTitle === null ? null : maskTitle(rawTitle, apply);
+  // The title is masked for every judgment, not only a sensitive one (#1227).
+  const titleMasked = true;
+  const caseTitle = rawTitle === null ? null : maskTitle(rawTitle, apply);
   return {
     pages,
     caseTitle,

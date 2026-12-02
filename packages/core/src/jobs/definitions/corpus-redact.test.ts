@@ -94,4 +94,18 @@ describe('runCorpusRedact', () => {
       expect(enqueue.mock.calls).toEqual([['system.corpus.segment']]);
     });
   });
+
+  it('backfills a version-2 judgment, masks its non-sensitive title, and a second run is a no-op (#1227)', async () => {
+    await withTestDb(async (tx) => {
+      const db = tx as never as Queryable;
+      const old = await insert(db, 2);
+      await runCorpusRedact(ctx, { batch: 500 }, { db, enqueue: vi.fn() });
+      const [row] = await tx.select().from(schema.judgment).where(eq(schema.judgment.id, old.id));
+      expect(row?.redactionVersion).toBe(REDACTION_VERSION);
+      expect(row?.titleMasked).toBe(true);
+      expect(row?.caseTitle ?? '').not.toMatch(/Ramesh|Suresh|Kumar|Babu/);
+      const again = await runCorpusRedact(ctx, { batch: 500 }, { db, enqueue: vi.fn() });
+      expect(again.redacted).toBe(0);
+    });
+  });
 });

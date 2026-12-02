@@ -174,12 +174,22 @@ export function AuthoritySearch({
     format.dateTime(new Date(`${iso}T00:00:00Z`), { dateStyle: 'medium', timeZone: 'UTC' });
 
   /** "Facts · p. 2"; headnote furniture (`header`) shows only its pages, never a "Header" label. */
-  const segmentLabel = (segment: Segment): string => {
+  const segmentLabel = (segment: Segment): ReactNode => {
     const pages =
       segment.pageFrom === segment.pageTo
         ? t('results.page', { page: segment.pageFrom })
         : t('results.pages', { from: segment.pageFrom, to: segment.pageTo });
-    return segment.role === 'header' ? pages : `${t(`roles.${segment.role}`)} · ${pages}`;
+    const base = segment.role === 'header' ? pages : `${t(`roles.${segment.role}`)} · ${pages}`;
+    if (segment.pinpoint !== 'page_pending') return base;
+    return (
+      <>
+        {base}
+        {' · '}
+        <span data-slot="authority-page-pending" title={t('results.pagePendingHint')}>
+          {t('results.pagePending')}
+        </span>
+      </>
+    );
   };
 
   function run(call: () => Promise<ActionResult>, nextPlan?: Plan): void {
@@ -638,6 +648,16 @@ export function AuthoritySearch({
                           ? t('results.notCited')
                           : t('results.citedBy', { count: hit.citedByCount })}
                       </p>
+                      {hit.attribution === undefined ||
+                      hit.attribution === null ||
+                      hit.attribution === '' ? null : (
+                        <p
+                          data-slot="authority-attribution"
+                          className="text-muted-foreground text-xs"
+                        >
+                          {t('results.attribution', { attribution: hit.attribution })}
+                        </p>
+                      )}
                       {best === undefined ? null : (
                         <div className="mt-2 border-l-2 pl-2" data-slot="authority-snippet">
                           <p className="text-muted-foreground text-xs">{segmentLabel(best)}</p>

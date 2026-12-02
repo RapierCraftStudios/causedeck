@@ -107,7 +107,10 @@
         "decided": "Decided {date}",
         "outcome": "Outcome: {outcome}",
         "bestMatch": "Best match",
-        "moreSegments": "{count, plural, one {# more passage} other {# more passages}}"
+        "moreSegments": "{count, plural, one {# more passage} other {# more passages}}",
+        "pagePending": "page pending",
+        "pagePendingHint": "The page number is not yet confirmed against the court PDF.",
+        "attribution": "Source: {attribution}"
       },
       "answer": {
         "button": "Summarise with sources",
@@ -173,12 +176,18 @@
       },
       "pinpoint": {
         "page": "page {page}",
-        "paragraph": "para {paragraph}"
+        "paragraph": "para {paragraph}",
+        "pagePending": "page pending"
       },
       "followUpPlaceholder": "Ask a follow-up question",
       "composerHint": "Enter to send, Shift+Enter for a new line",
       "searching": "Searching facts, documents and the corpus…",
       "searchingCorpus": "Searching the corpus…",
+      "stages": {
+        "planning": "Planning search…",
+        "found": "Found {passages, plural, one {# passage} other {# passages}} in {judgments, plural, one {# judgment} other {# judgments}}",
+        "checking": "Checking quotes…"
+      },
       "planLimit": "Your plan's copilot limit is reached.",
       "retry": "Try again",
       "offline": "You are offline. Questions can be sent again once you reconnect.",
@@ -218,7 +227,9 @@
         "label": "Asking about",
         "stage": "Stage: {stage}",
         "nextDate": "Next date: {date}"
-      }
+      },
+      "pagePendingHint": "The page number is not yet confirmed against the court PDF.",
+      "attribution": "Source: {attribution}"
     },
     "statutes": {
       "metaTitle": "Statutes",
@@ -285,7 +296,11 @@
       "noPdf": "The original PDF is not stored.",
       "notFound": "This judgment is not available",
       "notFoundHint": "It is not in the corpus, or its anonymised text is not ready yet.",
-      "denied": "You do not have permission to read judgments."
+      "denied": "You do not have permission to read judgments.",
+      "pagePending": "Page pending",
+      "pagePendingPage": "Page {page} · page pending",
+      "pagePendingNotice": "This text comes from a plain-text dataset. Its page numbers are not yet confirmed against the court PDF, so page pinpoints are marked page pending.",
+      "attribution": "Source: {attribution}"
     }
   },
   "settingsResearch": {

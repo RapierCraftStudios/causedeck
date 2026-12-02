@@ -5706,7 +5706,10 @@
         "decided": "ತೀರ್ಪು ದಿನಾಂಕ {date}",
         "outcome": "ಫಲಿತಾಂಶ: {outcome}",
         "bestMatch": "ಅತ್ಯುತ್ತಮ ಹೊಂದಾಣಿಕೆ",
-        "moreSegments": "{count, plural, one {ಇನ್ನೂ # ಭಾಗ} other {ಇನ್ನೂ # ಭಾಗಗಳು}}"
+        "moreSegments": "{count, plural, one {ಇನ್ನೂ # ಭಾಗ} other {ಇನ್ನೂ # ಭಾಗಗಳು}}",
+        "pagePending": "ಪುಟ ಬಾಕಿ ಇದೆ",
+        "pagePendingHint": "ಪುಟ ಸಂಖ್ಯೆಯನ್ನು ನ್ಯಾಯಾಲಯದ PDF ಜೊತೆ ಇನ್ನೂ ದೃಢೀಕರಿಸಲಾಗಿಲ್ಲ.",
+        "attribution": "ಮೂಲ: {attribution}"
       },
       "answer": {
         "button": "ಮೂಲಗಳೊಂದಿಗೆ ಸಾರಾಂಶ ಮಾಡಿ",
@@ -5772,12 +5775,18 @@
       },
       "pinpoint": {
         "page": "ಪುಟ {page}",
-        "paragraph": "ಪ್ಯಾರಾ {paragraph}"
+        "paragraph": "ಪ್ಯಾರಾ {paragraph}",
+        "pagePending": "ಪುಟ ಬಾಕಿ ಇದೆ"
       },
       "followUpPlaceholder": "ಮುಂದಿನ ಪ್ರಶ್ನೆ ಕೇಳಿ",
       "composerHint": "ಕಳುಹಿಸಲು Enter, ಹೊಸ ಸಾಲಿಗೆ Shift+Enter",
       "searching": "ಸಂಗತಿಗಳು, ದಾಖಲೆಗಳು ಮತ್ತು ಸಂಗ್ರಹದಲ್ಲಿ ಹುಡುಕಲಾಗುತ್ತಿದೆ…",
       "searchingCorpus": "ಸಂಗ್ರಹದಲ್ಲಿ ಹುಡುಕಲಾಗುತ್ತಿದೆ…",
+      "stages": {
+        "planning": "ಹುಡುಕಾಟವನ್ನು ಯೋಜಿಸಲಾಗುತ್ತಿದೆ…",
+        "found": "{judgments, plural, one {# ತೀರ್ಪಿನಲ್ಲಿ} other {# ತೀರ್ಪುಗಳಲ್ಲಿ}} {passages, plural, one {# ಭಾಗ ಸಿಕ್ಕಿದೆ} other {# ಭಾಗಗಳು ಸಿಕ್ಕಿವೆ}}",
+        "checking": "ಉಲ್ಲೇಖಗಳನ್ನು ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ…"
+      },
       "planLimit": "ನಿಮ್ಮ ಯೋಜನೆಯ ಸಹಾಯಕ ಮಿತಿ ತಲುಪಿದೆ.",
       "retry": "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ",
       "offline": "ನೀವು ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿದ್ದೀರಿ. ಮತ್ತೆ ಸಂಪರ್ಕಗೊಂಡ ನಂತರ ಪ್ರಶ್ನೆಗಳನ್ನು ಕಳುಹಿಸಬಹುದು.",
@@ -5817,7 +5826,9 @@
         "label": "ಇದರ ಬಗ್ಗೆ ಕೇಳುತ್ತಿದ್ದೀರಿ",
         "stage": "ಹಂತ: {stage}",
         "nextDate": "ಮುಂದಿನ ದಿನಾಂಕ: {date}"
-      }
+      },
+      "pagePendingHint": "ಪುಟ ಸಂಖ್ಯೆಯನ್ನು ನ್ಯಾಯಾಲಯದ PDF ಜೊತೆ ಇನ್ನೂ ದೃಢೀಕರಿಸಲಾಗಿಲ್ಲ.",
+      "attribution": "ಮೂಲ: {attribution}"
     },
     "statutes": {
       "metaTitle": "ಶಾಸನಗಳು",
@@ -5884,7 +5895,11 @@
       "noPdf": "ಮೂಲ PDF ಸಂಗ್ರಹಿಸಲಾಗಿಲ್ಲ.",
       "notFound": "ಈ ತೀರ್ಪು ಲಭ್ಯವಿಲ್ಲ",
       "notFoundHint": "ಇದು ಸಂಗ್ರಹದಲ್ಲಿಲ್ಲ, ಅಥವಾ ಇದರ ಅನಾಮಧೇಯ ಪಠ್ಯ ಇನ್ನೂ ಸಿದ್ಧವಾಗಿಲ್ಲ.",
-      "denied": "ತೀರ್ಪುಗಳನ್ನು ಓದಲು ನಿಮಗೆ ಅನುಮತಿ ಇಲ್ಲ."
+      "denied": "ತೀರ್ಪುಗಳನ್ನು ಓದಲು ನಿಮಗೆ ಅನುಮತಿ ಇಲ್ಲ.",
+      "pagePending": "ಪುಟ ಬಾಕಿ ಇದೆ",
+      "pagePendingPage": "ಪುಟ {page} · ಪುಟ ಬಾಕಿ ಇದೆ",
+      "pagePendingNotice": "ಈ ಪಠ್ಯ ಸರಳ-ಪಠ್ಯ ಡೇಟಾಸೆಟ್‌ನಿಂದ ಬಂದಿದೆ. ಇದರ ಪುಟ ಸಂಖ್ಯೆಗಳನ್ನು ನ್ಯಾಯಾಲಯದ PDF ಜೊತೆ ಇನ್ನೂ ದೃಢೀಕರಿಸಲಾಗಿಲ್ಲ, ಆದ್ದರಿಂದ ಪುಟ ಉಲ್ಲೇಖಗಳನ್ನು ಪುಟ ಬಾಕಿ ಎಂದು ಗುರುತಿಸಲಾಗಿದೆ.",
+      "attribution": "ಮೂಲ: {attribution}"
     }
   },
   "settingsResearch": {

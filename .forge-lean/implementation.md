@@ -43,3 +43,6 @@ Failure was `turbo: command not found` (exit 127), environmental. `pnpm exec tur
 
 ### Post-merge recheck (base 59d79a05)
 Exit 127 was `turbo` missing from the check's PATH, not a code fault. `pnpm exec turbo run typecheck --filter='...[59d79a05…]'` (NODE_OPTIONS=--max-old-space-size=6144) passes 23/23. V1-V6 and G1 pass via `forgedock conformance check`. No source change.
+
+## Typecheck re-check
+The failure was `turbo: command not found` (exit 127, PATH only). Via `pnpm exec turbo`, the scoped typecheck passes (23/23). No code change.

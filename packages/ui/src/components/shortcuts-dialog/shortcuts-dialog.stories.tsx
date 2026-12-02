@@ -36,15 +36,14 @@ export const Default: Story = {
   },
 };
 
+/** `?` toggles: open, closed by `?`, then open again, so the captured state is the open dialog. */
 export const KeyboardToggle: Story = {
   play: async () => {
     await pressQuestionMark();
-    await userEvent.keyboard('{Escape}');
-    await waitFor(() => expect(page().queryByRole('dialog')).toBeNull());
-    // `?` toggles: pressing it again opens, and once more closes.
-    await pressQuestionMark();
     await userEvent.keyboard('{Shift>}?{/Shift}');
     await waitFor(() => expect(page().queryByRole('dialog')).toBeNull());
+    await pressQuestionMark();
+    await expect(page().getByRole('dialog')).toBeInTheDocument();
   },
 };
 

@@ -28,6 +28,13 @@ const BLOCKS = [
   { id: 'b4', type: 'paragraph', text: `Liberty was reserved in ${GOOD}, para 40.` },
 ];
 
+// The pinpoint check reads `redacted_text` (the masked pages, D-053), never `page_text`, so the seed
+// fills both; these fictional pages carry nothing to mask.
+const PAGES = [
+  { pageNo: 1, text: '1. The appellant seeks bail.\n\n2. The facts are not in dispute.' },
+  { pageNo: 2, text: '3. Bail is granted on conditions.\n\n4. Liberty is reserved.' },
+];
+
 const UNVERIFIED = /citations? (is|are) not verified\./;
 
 test.describe('drafting citations', () => {
@@ -54,13 +61,10 @@ test.describe('drafting citations', () => {
       };
       await sql`
         insert into judgment (id, source_id, court, neutral_citation, judgment_date, sha256,
-          provenance, page_text, redaction_version, case_title, title_masked, court_level)
+          provenance, page_text, redacted_text, redaction_version, case_title, title_masked, court_level)
         values (${judgmentId}, 'demo.corpus', 'SC', ${GOOD}, '2024-03-04', ${sha256},
           ${sql.json(provenance)},
-          ${sql.json([
-            { pageNo: 1, text: '1. The appellant seeks bail.\n\n2. The facts are not in dispute.' },
-            { pageNo: 2, text: '3. Bail is granted on conditions.\n\n4. Liberty is reserved.' },
-          ])},
+          ${sql.json(PAGES)}, ${sql.json(PAGES)},
           2, 'X (fictional) v. State', true, 'supreme_court')`;
       const content = JSON.stringify(BLOCKS);
       await sql`
@@ -86,7 +90,11 @@ test.describe('drafting citations', () => {
       }).toPass({ timeout: 25_000 });
 
       const item = (raw: RegExp) => panel.locator('li[data-citation-id]').filter({ hasText: raw });
-      const good = item(/at p\. 2/);
+      // The panel lists the citation text only (the pinpoint is not part of it), and both INSC 501 items
+      // read the same, so pick them by their draft block (b2, b4). `data-citation-id` is the stored
+      // citation's id, not the block: the panel exposes the block as `data-block-id`.
+      const byBlock = (blockId: string) => panel.locator(`li[data-block-id="${blockId}"]`);
+      const good = byBlock('b2');
       await expect(good.getByText('Verified', { exact: true })).toBeVisible();
       await expect(good.locator('[data-slot="citation-reason"]')).toHaveCount(0);
       await expect(good.getByRole('link', { name: 'Open source' })).toHaveAttribute(
@@ -100,7 +108,7 @@ test.describe('drafting citations', () => {
         'Not found in the corpus or any source.',
       );
 
-      const wrong = item(/para 40/);
+      const wrong = byBlock('b4');
       await expect(wrong.getByText('Unknown', { exact: true })).toBeVisible();
       await expect(wrong.locator('[data-slot="citation-reason"]')).toHaveText(
         'The cited paragraph or page is not in the judgment.',

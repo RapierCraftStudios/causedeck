@@ -118,7 +118,8 @@ test.describe('drafting authority insert', () => {
       const field = page.locator('textarea').filter({ hasText: CITATION }).first();
       const text = await field.inputValue();
       await field.fill(text.replace(CITATION, FABRICATED));
-      await page.getByRole('button', { name: 'Save', exact: true }).first().click();
+      // The studio's save control is labelled "Save draft" (the spec's "Save" was wrong, the product is right).
+      await page.getByRole('button', { name: 'Save draft', exact: true }).first().click();
       await expect(page.getByText('Saved').first()).toBeVisible({ timeout: 15_000 });
       await expect(async () => {
         if (await check.isEnabled()) await check.click({ timeout: 2_000 });

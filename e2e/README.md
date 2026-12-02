@@ -94,8 +94,16 @@ has one user per role: `owner`, `advocate`, `junior`, `clerk` and `viewer`. Thei
 - Only seeded, fictional data: fixed UUIDs and timestamps, `.e2e.test` emails, invented names. Never
   real people or parties.
 - Specs never depend on order or on another spec's writes; the database is reset before each test.
-- Time is frozen for `@visual` tests (automatic); call `clock.freeze()` before `page.goto` anywhere
-  else time shows up.
+- The browser clock is frozen for `@visual` tests and every `*.visual.spec.ts` file (automatic); call
+  `clock.freeze()` before `page.goto` anywhere else time shows up. It does not move the server's
+  clock, so text the server renders from it needs `fixtures/stable-time.ts`: `disablePrompts(db.name)`
+  switches the weekly check-in card off (it appears from Monday 06:00 IST), `pinText(locator, text)`
+  gives server-rendered times fixed text (a string, or `{ locale, options }` formatted from
+  `FROZEN_TIME`), and `settleFonts(page)` waits for `document.fonts.ready` for at most 5 s and never
+  throws, so a stuck font cannot hang a shot.
+- Baselines are regenerated only through the e2e workflow's `update_snapshots` dispatch, only where
+  the UI changed on purpose, with the reason in the PR. Never regenerate to absorb a date, weekday
+  or font diff: pin the cause instead.
 - Motion is off (`reducedMotion: 'reduce'`, `animations: 'disabled'`, caret hidden); fonts are
   self-hosted.
 - Mask anything still dynamic: `toHaveScreenshot({ mask: [page.getByTestId('…')] })`.
@@ -218,9 +226,12 @@ dispatch; until they exist the specs skip.
 
 `.github/workflows/e2e.yml`:
 
-- **Pull requests and pushes:** two shards on the host. The Compose stack comes from
-  `infra/scripts/dev-up.sh`, and Playwright runs inside the pinned image (`docker run --network
-  host`). It uploads the HTML report and the test results, which include traces.
+- **Pull requests and pushes:** six shards on the host (`e2e (N/6)`), one Playwright worker each,
+  behind an aggregate `e2e` job that is the required check. One worker per runner keeps one Next
+  server, one Chromium and one per-test database reset on each 4-vCPU runner: with two, the workers
+  stalled each other's Postgres connections (`write CONNECT_TIMEOUT`, #1155). The Compose stack
+  comes from `infra/scripts/dev-up.sh`, and Playwright runs inside the pinned image (`docker run
+  --network host`). It uploads the HTML report and the test results, which include traces.
 - **Lighthouse:** starts the Compose stack, migrates and seeds it (`e2e` profile), builds for
   production and runs `lhci` and `lhci:courts`.
 - **Nightly (`schedule`):** `@smoke` with `--repeat-each=5 --retries=0 --fail-on-flaky-tests`.

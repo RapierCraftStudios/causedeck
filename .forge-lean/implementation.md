@@ -1,0 +1,18 @@
+forge-stamp: issue=1192 contract=8ee3b76ea586
+### Approach
+Rerun: verified the existing branch work against the contract; no code changes needed. Conformance and precheck pass.
+### Changes
+- packages/ai answer-matter-question.ts: optional bottomLine, promptId v3.
+- packages/intelligence answer-sources.ts: bottom line verified against cited passages (D-004).
+- packages/core copilot/ask.ts: passes bottomLine through.
+- apps/web copilot components/pages/stories: markdown rendering (sanitised), linked [n] markers scrolling to sources, bottom line, empty states with actions.
+- i18n research strings (en/kn/ta).
+### Acceptance Criteria Status
+R1-R10 ✅ (apps/web/components/copilot/copilot-answer.tsx, answer-markdown.tsx, copilot-panel.tsx; packages/ai/src/tasks/answer-matter-question.ts; answer-sources.ts). R11, R12 guidance, delivered.
+### Verification
+V1-V6 and G1 pass via `forgedock conformance check`. Regression tests are in the listed test files.
+### Notes
+Open PR #1200 targets staging, not milestone/legal-copilot-v1; needs retargeting by a human (no GitHub access here). No env vars.
+
+## Stale-list follow-up
+MarkdownAnswer and Weak (copilot-panel.stories.tsx) are not members of enquiry-stories.test.ts or page-states.spec.ts lists; recorded in result.json not_members.

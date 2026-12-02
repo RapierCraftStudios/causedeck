@@ -14,7 +14,7 @@ import { SurfaceHelp } from '../../../../../components/help/surface-help.tsx';
 import { PermissionDeniedPage } from '../../../../../components/shell/permission-denied-page.tsx';
 import { ShellOfflineBanner } from '../../../../../components/shell/offline-banner.tsx';
 import type { WorkspacePageProps } from '../../../../../components/shell/placeholder-page.tsx';
-import { formatDay } from '../../../../../lib/format-day.ts';
+import { formatIsoDay } from '../../../../../lib/format-day.ts';
 import { can } from '../../../../../lib/workspace-context.ts';
 import { getWorkspaceContext } from '../../../../../lib/workspace-loader.ts';
 
@@ -96,7 +96,7 @@ export default async function BriefsPage({ params }: WorkspacePageProps) {
             <h2 id={`briefs-${day.key}`} className="text-sm font-medium">
               {t(day.key)}{' '}
               <span className="text-ink-muted font-normal">
-                <time dateTime={day.date}>{formatDay(day.date, locale)}</time>
+                <time dateTime={day.date}>{formatIsoDay(day.date, locale)}</time>
               </span>
             </h2>
             {day.items.length === 0 ? (

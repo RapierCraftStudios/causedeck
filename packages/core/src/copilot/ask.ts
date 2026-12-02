@@ -270,6 +270,7 @@ async function askAsMember(
           unsupported: [],
           answerText: '',
           answer: '',
+          bottomLine: '',
           noAuthority: false,
           judgments: {},
           aiBlocked: true,

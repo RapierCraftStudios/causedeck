@@ -109,7 +109,7 @@
       },
       "marker": {
         "label": "Court is at item",
-        "placeholder": "Item no.",
+        "placeholder": "உருப்படி எண்.",
         "set": "Set",
         "clear": "Clear",
         "invalid": "Enter an item number.",

@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 
-import { formatDay } from '../../../../../../lib/format-day.ts';
+import { formatIsoDay } from '../../../../../../lib/format-day.ts';
 
 export interface ToolbarLinks {
   previous: string;
@@ -78,7 +78,7 @@ export function CalendarToolbar({
         {item(links.today, t('toolbar.today'))}
         {item(links.next, t('toolbar.next'))}
         <span className="text-sm">
-          {t('toolbar.range', { from: formatDay(from, locale), to: formatDay(to, locale) })}
+          {t('toolbar.range', { from: formatIsoDay(from, locale), to: formatIsoDay(to, locale) })}
         </span>
       </div>
       <div className="flex flex-wrap items-center gap-2">

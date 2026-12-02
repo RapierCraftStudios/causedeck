@@ -1,0 +1,38 @@
+{
+  "issue": "RapierCraftStudios/causedeck#492 (R4 data), decision D-053",
+  "source": {
+    "host": "services.ecourts.gov.in",
+    "page": "https://services.ecourts.gov.in/ecourtindia_v6/",
+    "imageEndpoint": "https://services.ecourts.gov.in/ecourtindia_v6/vendor/securimage/securimage_show.php",
+    "scope": "captcha image endpoint only; no form was submitted, no case content was read"
+  },
+  "collected": {
+    "from": "2026-12-02T10:34:57Z",
+    "to": "2026-12-02T11:00Z",
+    "method": "direct fetch, 2 s interval",
+    "tool": "packages/fetch/scripts/captcha-collect.ts --interval-ms 2000 (no cookie replayed for image requests, so each image comes from a fresh server session; de-duplicated by sha256)",
+    "requestsApprox": 650,
+    "fetched": 586
+  },
+  "labelling": {
+    "method": "contact sheets (4x5 grids, 2x upscale, index numbers) read and transcribed by an agent, then a blind re-read of a fresh shuffled sheet set",
+    "unreadableExcluded": 41,
+    "labelled": 545,
+    "qaSample": 54,
+    "qaDisagreements": 0,
+    "qaDisagreementRate": 0.0,
+    "qaCaveat": "the same agent made both reads, so errors that come from visually ambiguous glyphs (l vs 1 vs i, rn vs m, vv vs w) are correlated and are not caught by this check; treat labels as best effort"
+  },
+  "set": {
+    "files": "ec-0001..ec-0034: original lane samples (275x100, noise lines); ec-0035..ec-0579: this collection (215x80)",
+    "labelledTotal": 579,
+    "alphabet": "[a-z0-9]{6}"
+  },
+  "measurement": {
+    "engine": "src/captcha/ecourts-engine.ts",
+    "withoutTemplates": "0/579 (engine returns null)",
+    "trainedHeldOut": "92/144 = 63.9% first-try (captcha:train, every 4th sample held out, 435 train, 306 usable)",
+    "bar": 0.9,
+    "met": false
+  }
+}

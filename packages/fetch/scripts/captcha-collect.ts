@@ -46,18 +46,32 @@ let requests = 0;
 let lastRequestAt = 0;
 let cookie = '';
 
-async function polite(url: string): Promise<Response> {
-  const wait = lastRequestAt + interval - Date.now();
-  if (wait > 0) await sleep(wait);
-  lastRequestAt = Date.now();
-  requests += 1;
-  const res = await fetch(url, {
-    headers: { 'user-agent': 'CauseDeckCaptchaSample/1.0 (+accuracy measurement)', cookie },
-    signal: AbortSignal.timeout(20_000),
-  });
-  const set = res.headers.getSetCookie().map((c) => c.split(';')[0] ?? '');
-  if (set.length > 0) cookie = set.join('; ');
-  return res;
+async function polite(url: string, keepSession = false): Promise<Response> {
+  // A dropped socket is retried with exponential backoff (2s, 4s, ... up to 5 tries); every attempt
+  // still waits the full interval and counts against the cap.
+  for (let attempt = 0; ; attempt += 1) {
+    const wait = lastRequestAt + interval - Date.now();
+    if (wait > 0) await sleep(wait);
+    lastRequestAt = Date.now();
+    requests += 1;
+    try {
+      const res = await fetch(url, {
+        // No cookie is replayed for images: every captcha comes from a fresh server session.
+        headers: {
+          'user-agent': 'CauseDeckCaptchaSample/1.0 (+accuracy measurement)',
+          ...(keepSession ? { cookie } : {}),
+        },
+        signal: AbortSignal.timeout(20_000),
+      });
+      const set = res.headers.getSetCookie().map((c) => c.split(';')[0] ?? '');
+      if (set.length > 0) cookie = set.join('; ');
+      return res;
+    } catch (error) {
+      if (attempt >= 4 || requests >= cap) throw error;
+      console.error(`Network error (${String(error)}); backing off.`);
+      await sleep(interval * 2 ** attempt);
+    }
+  }
 }
 
 if (killed()) {
@@ -71,7 +85,7 @@ for (const file of readdirSync(out)) {
   if (file.endsWith('.png')) n = Math.max(n, Number(/-(\d+)\.png$/.exec(file)?.[1] ?? 0));
 }
 
-const html = await (await polite(page)).text();
+const html = await (await polite(page, true)).text();
 const src = /<img[^>]*id="captcha_image"[^>]*src="([^"?]+)\?[^"]*"/i.exec(html)?.[1];
 if (src === undefined) {
   console.error('No captcha image on the page; nothing collected.');

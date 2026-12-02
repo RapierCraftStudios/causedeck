@@ -102,7 +102,10 @@ Canara Bank paid Rs. 5,00,000 on 3.2.2022 under Section 420 of the Indian Penal 
 
   it('extracts the title as published', () => {
     expect(extractCaseTitle(CAUSE)).toBe('Ramesh Kumar v. Suresh Babu');
-    expect(redactJudgment({ pages: pagesOf(CAUSE) }).caseTitle).toBe('Ramesh Kumar v. Suresh Babu');
+    // The published title is masked for every judgment (#1227).
+    expect(redactJudgment({ pages: pagesOf(CAUSE) }).caseTitle).toBe(
+      'the Appellant v. the Respondent',
+    );
   });
 });
 
@@ -142,7 +145,7 @@ describe('sensitive categories', () => {
       pages: pagesOf(CAUSE, 'The appeal concerns a cheque under Section 138.'),
     });
     expect(r.sensitiveCategory).toBeNull();
-    expect(r.titleMasked).toBe(false);
+    expect(r.titleMasked).toBe(true);
     expect(r.maskReason).toBeNull();
   });
 
@@ -160,20 +163,20 @@ describe('sensitive categories', () => {
 });
 
 describe('redactWithResolver', () => {
-  const text = `${CAUSE}\nThe contract was signed with Meera Pillai at Bengaluru.`;
+  const text = `${CAUSE}\nThe contract was signed with Meera Goa at Bengaluru.`;
 
   it('finds name-like spans the rules left', () => {
     const spans = findLowConfidenceSpans(
       redactJudgment({ pages: pagesOf(text) }).pages.map((p) => p.text),
       [],
     );
-    expect(spans.map((s) => s.text)).toContain('Meera Pillai');
+    expect(spans.map((s) => s.text)).toContain('Meera Goa');
   });
 
   it('redacts a span the resolver confirms as a person', async () => {
     const r = await redactWithResolver(
       { pages: pagesOf(text) },
-      { resolve: () => Promise.resolve({ spans: [{ text: 'Meera Pillai', isPerson: true }] }) },
+      { resolve: () => Promise.resolve({ spans: [{ text: 'Meera Goa', isPerson: true }] }) },
     );
     expect(r.pages[0]?.text).not.toContain('Meera');
     expect(r.pages[0]?.text).toContain('Person 1');
@@ -182,19 +185,19 @@ describe('redactWithResolver', () => {
   it('leaves a span the resolver rejects, and ignores an invalid reply', async () => {
     const rejected = await redactWithResolver(
       { pages: pagesOf(text) },
-      { resolve: () => Promise.resolve({ spans: [{ text: 'Meera Pillai', isPerson: false }] }) },
+      { resolve: () => Promise.resolve({ spans: [{ text: 'Meera Goa', isPerson: false }] }) },
     );
-    expect(rejected.pages[0]?.text).toContain('Meera Pillai');
+    expect(rejected.pages[0]?.text).toContain('Meera Goa');
     const invalid = await redactWithResolver(
       { pages: pagesOf(text) },
       { resolve: () => Promise.resolve({ nope: 1 }) },
     );
-    expect(invalid.pages[0]?.text).toContain('Meera Pillai');
+    expect(invalid.pages[0]?.text).toContain('Meera Goa');
     expect(invalid.lowConfidence).toBeGreaterThan(0);
     const thrown = await redactWithResolver(
       { pages: pagesOf(text) },
       { resolve: async () => Promise.reject(new Error('gateway down')) },
     );
-    expect(thrown.pages[0]?.text).toContain('Meera Pillai');
+    expect(thrown.pages[0]?.text).toContain('Meera Goa');
   });
 });

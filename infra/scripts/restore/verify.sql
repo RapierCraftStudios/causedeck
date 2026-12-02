@@ -19,7 +19,7 @@ select 'CHECK', 'amcheck',
       join pg_class c on c.oid = i.indexrelid
       join pg_am am on am.oid = c.relam and am.amname = 'btree'
       join pg_namespace n on n.oid = c.relnamespace and n.nspname = 'public'
-     where i.indisvalid
+     where i.indisvalid and c.relkind = 'i'
   ) x;
 
 -- 2. Row counts against the manifest taken at backup time. A table missing from the restore, or
@@ -50,6 +50,20 @@ select 'CHECK', 'rls_enabled',
   from pg_class c
   join pg_namespace n on n.oid = c.relnamespace and n.nspname = 'public'
  where c.relkind = 'r'
+   -- GLOBAL_TABLES (packages/db/src/conventions.ts) carry no RLS even with a workspace_id column
+   -- (e.g. api_idempotency_key); keep this list in sync with that file.
+   and c.relname <> all (array[
+    'schema_info', 'user', 'session', 'account', 'verification', 'passkey',
+    'two_factor', 'rate_limit', 'api_idempotency_key', 'plan', 'push_subscription', 'email_suppression',
+    'feature_flag', 'access_mode_registry', 'invoice_counter', 'deletion_tombstone', 'staff_user', 'legal_hold_invoice',
+    'audit_actor_salt', 'flag_change_request', 'catalogue_meta', 'adapter_version', 'source', 'contributed_document',
+    'fetch_log', 'news_item', 'source_health', 'source_parse_run', 'data_ops_alert', 'data_ops_oncall',
+    'judgment', 'judgment_segment', 'judgment_statute_ref', 'judgment_citation_ref', 'judgment_cnr_alias', 'judgment_tag',
+    'statute_act', 'statute_section', 'statute_section_version', 'corpus_import_cursor', 'corpus_ocr_call', 'corpus_ocr_queue',
+    'corpus_mask_request', 'cause_list_publication', 'board_observation', 'notice', 'incident', 'incident_update',
+    'notice_holiday', 'notice_vacation', 'review_item', 'bench_sitting_fact', 'activation_event', 'referral',
+    'referral_credit', 'learn_progress'
+   ])
    and exists (select 1 from pg_attribute a where a.attrelid = c.oid and a.attname = 'workspace_id' and not a.attisdropped);
 
 -- 4. Cross-tenant canary: as the app role scoped to workspace A, no tenant table returns a row of

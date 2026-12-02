@@ -167,12 +167,52 @@ Both run against staging data and scratch targets; they are separate from produc
    and a promote on a throwaway copy.
 3. Restore from the WAL-G backup once, with `infra/scripts/restore/verify.sql` ideas.
 
-### Rehearsal results (filled after deploy)
+### Rehearsal results
 
-| Rehearsal                    | Date | Operator | Rows or objects checked | Downtime or duration | Result |
-| ---------------------------- | ---- | -------- | ----------------------- | -------------------- | ------ |
-| Postgres logical replication |      |          |                         |                      |        |
-| MinIO to S3 sync             |      |          |                         |                      |        |
+| Rehearsal                    | Date       | Operator       | Rows or objects checked                                                                                                         | Downtime or duration                                                             | Result                                                                      |
+| ---------------------------- | ---------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Postgres logical replication | 2026-12-01 | operator agent | 209 public tables and RLS state (enabled, forced, policy count) identical; 8,650 live rows written during the window replicated | cutover window 3 s reported by the script (4.1 s wall); initial copy about 6 min | Passed with the notes below                                                 |
+| MinIO to S3 sync             | 2026-12-01 | operator agent | 137 objects (136 workspace documents and `status.json`), `rclone check --one-way --checksum` passes                             | sync plus verify 7 s                                                             | Passed with the notes below; the target was an S3-compatible MinIO, not AWS |
+
+Notes on the Postgres rehearsal (#808):
+
+- Source: the restored copy of the staging database from the [restore drill](drills/2026-12-01-restore.md) (staging
+  runs `wal_level=replica`, and `cutover` sets the source read-only, so the live staging database was not used).
+  The restored copy was started with `wal_level=logical`. The corpus tables (`judgment` and everything referencing it,
+  106,913 judgments, 1.67 million segments, 21 GB) were truncated on the scratch copy only, because a second 22 GB
+  copy did not fit the disk floor of the review host; every other table (209 of them) was replicated and compared.
+- Target: a scratch Postgres 17 (`ops-pg-target`, alias `scratch-postgres`, `ALLOW_LOCAL_TARGET=1`), schema loaded with
+  `pg_dumpall --globals-only` and `pg_dump --schema-only` from the source (`pnpm db:migrate` was not run).
+- Steps that the script does not cover and that the first attempts needed:
+  1. Target settings: `max_replication_slots` and `max_logical_replication_workers` above the defaults (40 and 16 here),
+     `max_sync_workers_per_subscription` 4, and on the source `max_replication_slots` and `max_wal_senders` of at least 20.
+     With 222 tables and the defaults (source slots 4, then 20; target 10) the table-sync workers ran out of slots and
+     looped, leaking a replication slot per failure.
+  2. The tenant tables have RLS and the table owner (`causedeck_owner`) has no BYPASSRLS, so the sync workers failed
+     with "cannot replicate into relation with row-level security enabled". `ALTER SUBSCRIPTION ... SET (run_as_owner = true)`
+     (the subscription owner is a superuser) fixed it. On RDS the replicating role needs the same treatment; add it to
+     the `setup` step.
+  3. The target `pg_hba.conf` must let the source's peer connect (scratch only).
+- Sequences are not replicated. CauseDeck has no application sequences (tables use uuid defaults); the one sequence of the
+  test table started at 1 on the target after the cutover and collided ("duplicate key"), as expected. If a sequence is
+  ever added, `setval` it from the source before switching `DATABASE_URL`. The runbook's "new row on the target gets a
+  fresh id after promote" check therefore only holds for uuid keys; the script has no `promote` step.
+- The cutover window (read-only source until the subscription caught up and `verify` passed) was 3 s with a writer
+  inserting about 50 rows every 50 ms; the writer got "cannot execute INSERT in a read-only transaction" afterwards, so
+  new sessions were blocked as designed. This is with a small dataset: the window grows with the replication lag.
+
+Notes on the MinIO rehearsal (#808):
+
+- The target was a second MinIO container (`ops-s3-target`, plain HTTP on the review host's data network), not AWS S3.
+  There is no AWS account yet, so IAM, bucket policy, SSE and real network behaviour are not rehearsed.
+- Source: the staging MinIO bucket `causedeck-staging` without the `corpus/` prefix (`RCLONE_EXCLUDE='corpus/**'`):
+  the corpus is 48.6 GB and 111,600 objects and did not fit the disk floor. A full-bucket run of the corpus is still to do.
+- `migrate-minio-to-s3.sh` hard-coded the rclone provider `AWS`, and rclone then hangs against a MinIO endpoint
+  (HEAD and PUT never return). The script now reads `S3_PROVIDER` (default `AWS`); the rehearsal ran with
+  `S3_PROVIDER=Minio`, `RCLONE_CONFIG_DST_ENDPOINT` and `RCLONE_CONFIG_DST_FORCE_PATH_STYLE=true`.
+- Checksum verification works: one target object was overwritten, `--verify` failed ("sizes differ", exit 1), and
+  `--execute` repaired it and `--verify` passed again. rclone v1.76.0 was installed from downloads.rclone.org
+  (SHA256 matched the published SUMS) for the run; the images of the stack do not contain rclone.
 
 ## Apply
 

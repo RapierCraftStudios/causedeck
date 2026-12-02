@@ -1,5 +1,5 @@
 /* Skeleton shimmer: a --surface-sunken to --line ramp sweeping every 1.4 s, linear. The period is
- * derived from the motion tokens (7 x --dur-base). Under reduced motion the block is static. */
+ * derived from the motion tokens (7 x --dur-base). Under reduced motion the block is static, on --line so it stays visible. */
 @keyframes cd-skeleton-shimmer {
   from {
     background-position: 100% 0;
@@ -26,6 +26,7 @@
   .cd-skeleton {
     animation: none;
     background-image: none;
+    background-color: var(--line);
   }
 }
 

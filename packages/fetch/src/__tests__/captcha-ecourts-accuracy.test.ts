@@ -42,10 +42,17 @@ describe('eCourts in-house solver accuracy', () => {
     `reaches ${String(BAR * 100)}% first-try on the held-out split (unreadable counts as a miss)`,
     { timeout: 120_000 },
     async () => {
-      const report = await measureAccuracy(
-        heldOut,
-        createLocalSolver(createEcourtsEngine(templates), {}),
-      );
+      // The recognition loop is CPU-bound; yield between samples so vitest's worker RPC heartbeat
+      // is not starved on a slow, coverage-instrumented CI runner.
+      const local = createLocalSolver(createEcourtsEngine(templates), {});
+      const yielding: CaptchaSolver = {
+        tier: local.tier,
+        solve: async (challenge) => {
+          await new Promise<void>((resolve) => setImmediate(resolve));
+          return local.solve(challenge);
+        },
+      };
+      const report = await measureAccuracy(heldOut, yielding);
       expect(report.total).toBe(heldOut.length);
       expect(report.correct + report.unreadable + report.wrong.length).toBe(report.total);
       expect(report.firstTryAccuracy).toBeGreaterThanOrEqual(BAR);

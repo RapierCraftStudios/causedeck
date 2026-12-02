@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // Judgment actions (#1176): the server actions (targets loaded as the member, a role without
 // `draft.write`/`memory.read` gets no drafts/notes, save pins the judgment on a new or chosen note,
+// Covers R2 (save), R3 (insert), R4 (copy citation), R5 (copilot with the judgment in context).
 // insert is NOT_FOUND with `copilot.enabled` off and otherwise delegates to core `insertAuthority`
 // with the quote unaltered, a re-verification failure comes back as its client-safe code) and the
 // client component (copy citation with pinpoint, insert only with a passage, save and insert flows,

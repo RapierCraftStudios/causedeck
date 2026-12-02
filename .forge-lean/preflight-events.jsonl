@@ -1,2 +1,5 @@
 {"event":"CONFORMANCE_PREFLIGHT","at":"2026-12-02T05:05:33.650Z","ok":true,"failing":[],"codes":[],"fingerprint":"032311b2578e21d6f617e7a4c83ab85cc756297e2689fa4cd2ad9b3ff61e01f9"}
 {"event":"PRECHECK_SELFCHECK","at":"2026-12-02T05:05:36.031Z","ok":true,"failing":[],"codes":[],"fingerprint":"032311b2578e21d6f617e7a4c83ab85cc756297e2689fa4cd2ad9b3ff61e01f9","ran":[],"failing_commands":[]}
+{"event":"CONFORMANCE_PREFLIGHT","at":"2026-12-02T10:55:41.360Z","ok":false,"failing":[],"codes":["conformance.scope_creep"],"fingerprint":"032311b2578e21d6f617e7a4c83ab85cc756297e2689fa4cd2ad9b3ff61e01f9"}
+{"event":"CONFORMANCE_PREFLIGHT","at":"2026-12-02T10:56:05.978Z","ok":true,"failing":[],"codes":[],"fingerprint":"032311b2578e21d6f617e7a4c83ab85cc756297e2689fa4cd2ad9b3ff61e01f9"}
+{"event":"PRECHECK_SELFCHECK","at":"2026-12-02T10:56:08.182Z","ok":true,"failing":[],"codes":[],"fingerprint":"032311b2578e21d6f617e7a4c83ab85cc756297e2689fa4cd2ad9b3ff61e01f9","ran":[],"failing_commands":[]}

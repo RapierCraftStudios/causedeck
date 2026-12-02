@@ -19,3 +19,6 @@ MarkdownAnswer and Weak (copilot-panel.stories.tsx) are not members of enquiry-s
 
 ## Merge fix
 Base added a #1193 progress-stream test rendering CopilotPanel without the new required `workspaceSlug` prop (semantic conflict, typecheck TS2741). Added `workspaceSlug="demo"` in apps/web/__tests__/copilot.test.tsx. The turbo exit 127 was PATH only (turbo is in node_modules/.bin).
+
+## Merge fix (re-check)
+The failure was `turbo: command not found` (exit 127), a PATH problem rather than a code problem. Rerun via `pnpm turbo`: the typecheck of packages other than web/api passes. The web and api turbo tasks were OOM-killed (137/134) on the shared host, so `tsc --noEmit` was run directly for apps/web and apps/api with a larger heap. Both exit 0 with no errors. No source change was needed.

@@ -72,7 +72,7 @@ import {
 import { helpState } from '../schema/help-state.ts';
 import { onboardingState } from '../schema/onboarding-state.ts';
 import { webhookDelivery, webhookEndpoint } from '../schema/webhooks.ts';
-import { causeListWatch } from '../schema/cause-list-watch.ts';
+import { causeListParty, causeListWatch } from '../schema/cause-list-watch.ts';
 import {
   importBatch,
   importBatchFile,
@@ -1646,6 +1646,19 @@ export const TENANT_SEEDERS: Record<string, TenantSeeder> = {
       })
       .returning({ id: causeListWatch.id });
     return { id: first(rows, 'cause_list_watch').id };
+  },
+  cause_list_party: async (tx, { workspaceId }) => {
+    const rows = await tx
+      .insert(causeListParty)
+      .values({
+        workspaceId,
+        sourceId: 'in.ka.karnataka-hc.bengaluru:cause_list',
+        matchKey: 'SEED/1/2026',
+        listDate: '2026-11-02',
+        partyName: 'Seeded Party',
+      })
+      .returning({ id: causeListParty.id });
+    return { id: first(rows, 'cause_list_party').id };
   },
   matter_issue_tag: async (tx, { workspaceId, tag }) => {
     const { matterId, tagId } = await seedIssueTag(tx, workspaceId, tag);

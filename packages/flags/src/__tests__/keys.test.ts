@@ -48,6 +48,7 @@ describe('flag registry', () => {
         'copilot.enabled',
         'workspace.export',
         'm5_playbooks',
+        'conflicts.cause_list_history',
         'adapters.workbench-fetch',
         'growth.onboarding-nudge',
         'growth.free-alerts',

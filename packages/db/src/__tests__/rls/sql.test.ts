@@ -248,6 +248,7 @@ describe('row-level security catalog', () => {
 
         // Karnataka HC cause-list watches (#482).
         'cause_list_watch',
+        'cause_list_party',
         // Judgment alerts (#497).
         'matter_issue_tag',
         'judgment_alert',

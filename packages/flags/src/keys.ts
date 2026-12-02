@@ -149,6 +149,12 @@ export const FLAGS = {
     true,
     [500, 486],
   ),
+  'conflicts.cause_list_history': flag(
+    'conflicts.cause_list_history',
+    'Party names from the workspace’s matched cause-list rows (identity-ban filtered, court-order masked) feed the conflict check.',
+    false,
+    [631, 500],
+  ),
   'intake.enquiry_log': flag(
     'intake.enquiry_log',
     'Inbound enquiry log with a conflict check and no auto-reply (counsel sign-off required).',

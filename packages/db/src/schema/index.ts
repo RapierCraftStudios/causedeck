@@ -352,6 +352,8 @@ export {
 export { benchSittingFact } from './bench-facts.ts';
 export {
   CAUSE_LIST_WATCH_KINDS,
+  causeListParty,
+  causeListPartyMask,
   causeListPublication,
   causeListWatch,
   type CauseListWatchKind,

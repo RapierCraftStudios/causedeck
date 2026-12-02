@@ -39,6 +39,7 @@ import { getTableConfig, PgTable, type AnyPgColumn } from 'drizzle-orm/pg-core';
  * `source_health`, `source_parse_run`, `data_ops_alert` and `data_ops_oncall` (#515) are the global, content-free
  * data-operations tables: per-source health and backoff, parse yield, the alert ledger and the on-call rotation.
  * `cause_list_publication` (#482) is the global, content-free cache of fetched list publications (no body).
+ * `cause_list_party_mask` (#631, D-053) is the global list of court-ordered masks on a case (source, case key, order reference): no party name is stored for a masked case; the app role may SELECT and INSERT it.
  * `board_observation` (#493) is the global, content-free hall display-board history (hall, item, state); the app role may SELECT and INSERT it.
  * `bench_sitting_fact` (#521, D-050) is the global, staff-only bench-facts store (neutral counts and pace per hall and day); the app and clerk roles have no table grants and reach it only through the owner-defined `app_bench_*` functions.
  * `notice` (#584, D-048) is the global official notices feed read from cleared sources; the app role may SELECT, INSERT and UPDATE it (no DELETE).
@@ -93,6 +94,7 @@ export const GLOBAL_TABLES: readonly string[] = [
   'corpus_ocr_queue',
   'corpus_mask_request',
   'cause_list_publication',
+  'cause_list_party_mask',
   'board_observation',
   'notice',
   'incident',

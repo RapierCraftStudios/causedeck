@@ -1183,6 +1183,39 @@ const CASES: Record<string, Case> = {
     const aMatters = await inWorkspace(f.tx, f.a.id, (s) => s.select().from(schema.matter));
     expect(aMatters.filter((m) => m.id === matterId)).toHaveLength(1);
   },
+  recordCauseListParties: async (f) => {
+    // A records a name under A's scope: B's check sees none of it, A's check finds it, A is unchanged.
+    const sourceId = 'in.ka.karnataka-hc.bengaluru:cause_list';
+    const report = await core.recordCauseListParties(
+      { db: f.tx, flagEnabled: () => Promise.resolve(true) },
+      {
+        workspaceId: f.a.id,
+        sourceId,
+        publicationId: null,
+        listDate: '2026-11-02',
+        rows: [
+          { matchKey: 'WP/77/2026', parties: 'Xtenant Historic Traders vs State of Karnataka' },
+        ],
+      },
+    );
+    expect(report.stored).toBe(2);
+    const parties = [{ name: 'Xtenant Historic Traders', side: 'adverse' as const }];
+    const on = () => Promise.resolve(true);
+    const asB = await core.checkConflicts(
+      { db: f.tx, flagEnabled: on },
+      { workspaceId: f.b.id, userId: f.ub },
+      { parties },
+    );
+    expect(asB.historyHits).toEqual([]);
+    const asA = await core.checkConflicts(
+      { db: f.tx, flagEnabled: on },
+      { workspaceId: f.a.id, userId: f.ua },
+      { parties },
+    );
+    expect(asA.historyHits.map((h) => h.matchKey)).toEqual(['WP/77/2026']);
+    const aRows = await inWorkspace(f.tx, f.a.id, (s) => s.select().from(schema.causeListParty));
+    expect(aRows.filter((r) => r.matchKey === 'WP/77/2026')).toHaveLength(2);
+  },
   getStageAgreement: async (f) => {
     // Covered with getNextDateAgreement below: one query, B sees none of A's readings.
     const aProceeding = f.a.rows.proceeding?.proceedingId ?? '';

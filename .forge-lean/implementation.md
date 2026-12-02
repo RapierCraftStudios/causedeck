@@ -37,3 +37,9 @@ The merged tree has no type errors. The reported exit 127 was `turbo` missing fr
 
 ### Re-check (base 59d79a05)
 Same result: exit 127 is `turbo` missing from PATH. `pnpm exec turbo` typecheck: 19/23 green, web OOM-killed (137); `tsc --noEmit` in apps/web with `--max-old-space-size=4096` exits 0. No source change.
+
+## Re-check 2026-12-02
+Failure was `turbo: command not found` (exit 127), environmental. `pnpm exec turbo run typecheck --filter=...[59d79a05] --concurrency=1` passes 23/23 (parallel runs OOM-killed). No source change.
+
+### Post-merge recheck (base 59d79a05)
+Exit 127 was `turbo` missing from the check's PATH, not a code fault. `pnpm exec turbo run typecheck --filter='...[59d79a05…]'` (NODE_OPTIONS=--max-old-space-size=6144) passes 23/23. V1-V6 and G1 pass via `forgedock conformance check`. No source change.

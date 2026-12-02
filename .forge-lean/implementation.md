@@ -22,3 +22,6 @@ Base added a #1193 progress-stream test rendering CopilotPanel without the new r
 
 ## Merge fix (re-check)
 The failure was `turbo: command not found` (exit 127), a PATH problem rather than a code problem. Rerun via `pnpm turbo`: the typecheck of packages other than web/api passes. The web and api turbo tasks were OOM-killed (137/134) on the shared host, so `tsc --noEmit` was run directly for apps/web and apps/api with a larger heap. Both exit 0 with no errors. No source change was needed.
+
+## Merge-check fix (typecheck exit 127)
+No code conflict: `turbo: command not found` was PATH only. Ran `pnpm exec turbo run typecheck --filter=...[0534ba58] --concurrency=1` with NODE_OPTIONS=--max-old-space-size=6144 (web tsc OOMs at default heap): 23/23 tasks pass. No source change needed.

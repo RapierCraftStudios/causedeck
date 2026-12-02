@@ -5705,6 +5705,8 @@
         "openPdf": "Open court PDF",
         "decided": "Decided {date}",
         "outcome": "Outcome: {outcome}",
+        "bestMatch": "Best match",
+        "moreSegments": "{count, plural, one {# more passage} other {# more passages}}",
         "pagePending": "page pending",
         "pagePendingHint": "The page number is not yet confirmed against the court PDF.",
         "attribution": "Source: {attribution}"

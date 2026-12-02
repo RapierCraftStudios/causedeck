@@ -5705,6 +5705,8 @@
         "openPdf": "ನ್ಯಾಯಾಲಯದ PDF ತೆರೆಯಿರಿ",
         "decided": "ತೀರ್ಪು ದಿನಾಂಕ {date}",
         "outcome": "ಫಲಿತಾಂಶ: {outcome}",
+        "bestMatch": "ಅತ್ಯುತ್ತಮ ಹೊಂದಾಣಿಕೆ",
+        "moreSegments": "{count, plural, one {ಇನ್ನೂ # ಭಾಗ} other {ಇನ್ನೂ # ಭಾಗಗಳು}}",
         "pagePending": "ಪುಟ ಬಾಕಿ ಇದೆ",
         "pagePendingHint": "ಪುಟ ಸಂಖ್ಯೆಯನ್ನು ನ್ಯಾಯಾಲಯದ PDF ಜೊತೆ ಇನ್ನೂ ದೃಢೀಕರಿಸಲಾಗಿಲ್ಲ.",
         "attribution": "ಮೂಲ: {attribution}"

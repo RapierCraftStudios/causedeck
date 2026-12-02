@@ -17,7 +17,7 @@ import { loadCourtCalendar } from '../deadlines/index.ts';
 import { listHolidayListings } from './holidays.ts';
 import { listMatterNotices, listWorkspaceNotices } from './list.ts';
 import { matchNotices } from './match.ts';
-import { pollNotices, type NoticeFetcher, type PollNoticesDeps } from './poll.ts';
+import { NOTICE_PARSERS, pollNotices, type NoticeFetcher, type PollNoticesDeps } from './poll.ts';
 
 const owner = createDb({ url: new Secret(testDatabaseUrls().owner), role: 'owner', max: 1 });
 
@@ -141,10 +141,22 @@ describe('pollNotices', () => {
     });
   });
 
+  it('has a parser for the Supreme Court notice source, and none for the uncaptured sources', () => {
+    expect(NOTICE_PARSERS['in.sc.notices']).toBeTypeOf('function');
+    for (const id of [
+      'in.tn.bctnp.notices',
+      'in.ka.ksbc.notices',
+      'in.gov.egazette.notices',
+      'in.tn.chennai-district.notices',
+      'in.ka.bengaluru-district.notices',
+    ])
+      expect(NOTICE_PARSERS[id]).toBeUndefined();
+  });
+
   it('skips a cleared source that has no parser, and counts a failed fetch', async () => {
     await withTestDb(async (tx) => {
       const fetcher = fakeFetcher();
-      const noParser = await pollNotices(deps(tx, fetcher, { sourceId: 'in.sc.notices' }));
+      const noParser = await pollNotices(deps(tx, fetcher, { sourceId: 'in.tn.bctnp.notices' }));
       expect(noParser).toMatchObject({ sources: 0, skipped: 1 });
       expect(fetcher.calls).toEqual([]);
 

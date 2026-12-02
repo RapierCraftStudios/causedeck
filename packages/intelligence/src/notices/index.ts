@@ -10,6 +10,7 @@ export {
   MADRAS_HC_NOTICE_CONFIG,
   parseMadrasHcNotices,
 } from './parse-madras-hc.ts';
+export { parseScNotices, SC_NOTICE_CONFIG, SC_NOTICES_SOURCE_ID } from './parse-sc.ts';
 export { parseNoticeListLines, parseNoticeListPdf } from './parse-pdf-list.ts';
 export {
   NOTICE_TEXT_CHARS,

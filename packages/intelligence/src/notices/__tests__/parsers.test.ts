@@ -13,6 +13,7 @@ import {
   parseMadrasHcNotices,
   parseNoticeListLines,
   parseNoticeListPdf,
+  parseScNotices,
 } from '../index.ts';
 
 const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures');
@@ -34,6 +35,38 @@ describe('notice parsers: golden fixtures', () => {
       'https://karnatakajudiciary.example/notices',
     );
     expect(result).toEqual(golden('karnataka-hc-notices.golden.json'));
+  });
+
+  it('reads the Supreme Court notice page from the upload date in each document URL', () => {
+    const result = parseScNotices(
+      read('sc-notices.html'),
+      'https://www.sci.gov.in/notices-and-circulars/',
+    );
+    expect(result).toEqual(golden('sc-notices.golden.json'));
+    expect(result.notices).toHaveLength(12);
+    expect(result.notices[0]).toMatchObject({ issuedOn: '2026-11-19', kindHint: 'circular' });
+  });
+
+  it('prefers a "dated" date in an SC title and skips rows with no readable date', () => {
+    const base = 'https://www.sci.gov.in/notices-and-circulars/';
+    const row = (href: string, title: string): string =>
+      `<tr><td><a href="${href}">${title}</a></td></tr>`;
+    const html = [
+      '<script>var x = "<tr><a href=\'/uploads/2026/01/2026010100.pdf\'>never</a></tr>";</script>',
+      '<!-- <tr><td><a href="/uploads/2026/01/2026010200.pdf">commented</a></td></tr> -->',
+      row('/uploads/2026/10/2026103146.pdf', 'Circular dated 16.10.2026 regarding gates'),
+      row('/uploads/2026/10/2026113146.pdf', 'Folder and stem disagree'),
+      row('/files/notice.pdf', 'No date anywhere'),
+      row('javascript:void(0)', 'Bad link 2026'),
+    ].join('');
+    const result = parseScNotices(html, base);
+    expect(result.skipped).toBe(3);
+    expect(result.notices).toHaveLength(1);
+    expect(result.notices[0]).toMatchObject({
+      issuedOn: '2026-10-16',
+      url: 'https://www.sci.gov.in/uploads/2026/10/2026103146.pdf',
+      forumCodes: [],
+    });
   });
 
   it('yields nothing for a page without rows and never reads scripts or comments', () => {

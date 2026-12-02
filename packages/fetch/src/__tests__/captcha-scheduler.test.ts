@@ -1,5 +1,8 @@
 // Bulk scheduler on the mock provider (#492): gate, budgets, off-peak, kill switches, alarms,
 // backoff to zero traffic and the page cache. No network: the governed fetcher runs the mock.
+// #492 acceptance map: R2 per-host budgets and kill switches ('per-host budgets', 'kill switches'),
+// R3 alarms and backoff to zero ('block and error alarms, backoff to zero'), R6 unchanged pages not
+// refetched ('page cache in the scheduler').
 import { describe, expect, it } from 'vitest';
 
 import {

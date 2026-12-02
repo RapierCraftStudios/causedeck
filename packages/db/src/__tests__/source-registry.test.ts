@@ -80,4 +80,25 @@ describe('source', () => {
       );
     });
   });
+
+  it('clears bulk captcha with ref D-053 only for the launch-court advocate searches (#492)', async () => {
+    await withTestDb(async (tx) => {
+      const rows = await tx.execute<{ id: string }>(sql`
+        select id from source
+         where captcha_bulk_cleared and captcha_bulk_approval_ref = 'D-053'
+           and cleared_at is null and kill_switch = false
+         order by id`);
+      expect(rows.map((r) => r.id)).toEqual([
+        'in.ka.karnataka-hc.bengaluru:advocate_search',
+        'in.tn.district:advocate_search',
+        'in.tn.madras-hc.chennai:advocate_search',
+      ]);
+      const stray = await tx.execute<{ n: number }>(sql`
+        select count(*)::int as n from source
+         where captcha_bulk_cleared
+           and id not in ('in.tn.madras-hc.chennai:advocate_search',
+             'in.ka.karnataka-hc.bengaluru:advocate_search', 'in.tn.district:advocate_search')`);
+      expect(stray[0]?.n).toBe(0);
+    });
+  });
 });

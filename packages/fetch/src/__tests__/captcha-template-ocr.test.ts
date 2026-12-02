@@ -70,7 +70,11 @@ function encodePng(gray: Uint8Array, width: number, height: number, rgb = false)
   );
 }
 
-function render(text: string, scale: number, options: { gap?: number; rgb?: boolean } = {}) {
+function render(
+  text: string,
+  scale: number,
+  options: { gap?: number; rgb?: boolean; ink?: number; line?: number } = {},
+) {
   const gap = options.gap ?? 2 * scale;
   const pad = 4;
   const width = pad * 2 + text.length * 5 * scale + (text.length - 1) * gap;
@@ -84,12 +88,22 @@ function render(text: string, scale: number, options: { gap?: number; rgb?: bool
         for (let dy = 0; dy < scale; dy += 1) {
           for (let dx = 0; dx < scale; dx += 1) {
             gray[(pad + ry * scale + dy) * width + pad + i * (5 * scale + gap) + rx * scale + dx] =
-              20;
+              options.ink ?? 20;
           }
         }
       });
     });
   });
+  // A darker diagonal stroke, three pixels thick, drawn over the text.
+  if (options.line !== undefined) {
+    for (let x = 0; x < width; x += 1) {
+      const y = Math.round((x * (height - 1)) / width);
+      for (let t = -1; t <= 1; t += 1) {
+        const yy = Math.min(height - 1, Math.max(0, y + t));
+        gray[yy * width + x] = options.line;
+      }
+    }
+  }
   return encodePng(gray, width, height, options.rgb);
 }
 
@@ -174,5 +188,35 @@ describe('template OCR engine', () => {
       host: 'h.invalid',
     });
     expect(outcome).toMatchObject({ solved: true, tier: 'paid', text: 'ABCE' });
+  });
+});
+
+describe('noisy captcha reading (#492)', () => {
+  const noisy = { denoise: true, targetCount: 5 } as const;
+  const clean = trainGlyphTemplates(
+    TRAIN.map((label) => ({ image: render(label, 3, { ink: 120 }), label })),
+    noisy,
+  );
+
+  it('ignores a darker stroke drawn over the glyphs', async () => {
+    const engine = createTemplateOcrEngine(clean.templates, {
+      ...noisy,
+      minLength: 5,
+      maxLength: 5,
+    });
+    const read = await engine.recognize(render('HELTA', 3, { ink: 120, line: 40 }));
+    expect(read?.text).toBe('HELTA');
+  });
+
+  it('cuts touching glyphs by recognition when cut search is on', async () => {
+    const options = { ...noisy, searchCuts: true } as const;
+    const engine = createTemplateOcrEngine(clean.templates, options);
+    expect((await engine.recognize(render('LHEAB', 3, { ink: 120, gap: 0 })))?.text).toBe('LHEAB');
+  });
+
+  it('is unreadable for non-PNG bytes and for an image with no ink', async () => {
+    const engine = createTemplateOcrEngine(clean.templates, { ...noisy, searchCuts: true });
+    expect(await engine.recognize(new Uint8Array([9, 9, 9]))).toBeNull();
+    expect(await engine.recognize(encodePng(new Uint8Array(40 * 20).fill(240), 40, 20))).toBeNull();
   });
 });

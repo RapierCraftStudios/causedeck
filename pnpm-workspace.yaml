@@ -46,6 +46,7 @@ overrides:
   systeminformation@<5.33.16: '>=5.33.16'
   follow-redirects@<1.16.2: '>=1.16.2'
   cross-spawn@<7.1.0: '^7.1.0'
+  ws@>=8.0.0 <8.23.0: '^8.23.0'
 
 # No patched braces release exists for GHSA-vfj7-8cjw-p6xm (stack-exhaustion DoS on deeply nested
 # patterns). Its only production path is next-intl > @parcel/watcher > micromatch, which only gets

@@ -65,3 +65,5 @@ f0d4e871d81af87606a5badef683c627b57338ab:packages/core/src/automation/__tests__/
 3b3f4f9c1277d583cad5e1e4cd90935d9a591eb0:apps/web/components/shell/__tests__/workspace-switcher.test.tsx:generic-api-key:144
 # #1207 compose smoke test: an echo line the generic rule matches; not a credential.
 1810e90b8d360ebabf37f92cae92fb04586200bb:infra/docker/test/compose-smoke.sh:generic-api-key:118
+# #1264 provider test: a made-up placeholder the generic rule matches; not a credential.
+33511dbd12d19cfffcaa5ba0119d11f5be8b392b:packages/fetch/src/__tests__/alterlab-provider.test.ts:generic-api-key:106

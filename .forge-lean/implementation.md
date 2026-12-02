@@ -25,3 +25,6 @@ The failure was `turbo: command not found` (exit 127), a PATH problem rather tha
 
 ## Merge-check fix (typecheck exit 127)
 No code conflict: `turbo: command not found` was PATH only. Ran `pnpm exec turbo run typecheck --filter=...[0534ba58] --concurrency=1` with NODE_OPTIONS=--max-old-space-size=6144 (web tsc OOMs at default heap): 23/23 tasks pass. No source change needed.
+
+## Merge-check fix (typecheck exit 127, again)
+Still `turbo: command not found` (PATH only; turbo lives in node_modules/.bin). `pnpm exec turbo run typecheck --filter=...[0534ba58]` passes 23/23. No source change.

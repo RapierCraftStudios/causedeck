@@ -254,7 +254,12 @@ test.describe('capture inbox visual baselines', { tag: '@visual' }, () => {
       skipWithoutBaseline(testInfo, `inbox-${name}.png`);
       await seedInbox(db.name, { ...seed, captures: [...(seed.captures ?? [])] });
       await openInbox(page, asUser);
-      await layoutSettled(page, 'tasks' in seed ? seed.tasks : 0, testInfo);
+      // Each seeded task and each `needs_you` capture ("Couldn't read this") renders a
+      // [data-proposal-id] card; `processing` captures don't.
+      const cards =
+        ('tasks' in seed ? seed.tasks : 0) +
+        ('captures' in seed ? seed.captures.filter((c) => c === 'needs_you').length : 0);
+      await layoutSettled(page, cards, testInfo);
       await expect(page).toHaveScreenshot(`inbox-${name}.png`, { fullPage: true });
     });
   }

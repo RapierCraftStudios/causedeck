@@ -742,7 +742,13 @@ describe('insert into draft (#1144)', () => {
 describe('copilot progress stream (#1193)', () => {
   const ask = (stream: CopilotStream | null, action = vi.fn()) => {
     const view = withIntl(
-      <CopilotPanel workspaceId="ws" matterId={MATTER} ask={action} stream={stream} />,
+      <CopilotPanel
+        workspaceId="ws"
+        workspaceSlug="demo"
+        matterId={MATTER}
+        ask={action}
+        stream={stream}
+      />,
     );
     fireEvent.change(screen.getByLabelText(en.questionLabel), {
       target: { value: 'Is consent needed?' },

@@ -131,6 +131,7 @@ export {
   type JudgmentOutcomeAnchor,
   type JudgmentPageText,
   type JudgmentPinpointState,
+  type JudgmentPdfLocator,
   type JudgmentProvenance,
   type JudgmentSegmentRole,
 } from './corpus.ts';

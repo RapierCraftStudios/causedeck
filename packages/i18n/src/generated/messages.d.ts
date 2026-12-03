@@ -5881,6 +5881,7 @@ export type Messages = {
       cited: string;
       downloadPdf: string;
       noPdf: string;
+      pdfUnavailable: string;
       notFound: string;
       notFoundHint: string;
       denied: string;

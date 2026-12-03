@@ -263,24 +263,46 @@ describe('runBulkImport logging and resume (#1185)', () => {
             ? Promise.reject(new Error('Invalid PDF structure'))
             : Promise.resolve([{ pageNo: 1, text }]);
         },
-        blobs: {
-          put: (key) =>
-            key.includes(createHash('sha256').update(pdfs['c.pdf']).digest('hex'))
-              ? Promise.reject(new RangeError('store down'))
-              : Promise.resolve(),
-        },
       }),
       request,
     );
-    expect(report).toMatchObject({ inserted: 1, failed: 2 });
+    expect(report).toMatchObject({ inserted: 2, failed: 1 });
     const failed = messages(log.warn, 'corpus.bulk_import entry failed');
-    expect(failed).toEqual([
-      { archiveKey: ARCHIVE, entry: 'b.pdf', reason: 'unreadable' },
-      { archiveKey: ARCHIVE, entry: 'c.pdf', reason: 'store_failed', error: 'RangeError' },
-    ]);
+    expect(failed).toEqual([{ archiveKey: ARCHIVE, entry: 'b.pdf', reason: 'unreadable' }]);
     const logged = JSON.stringify([log.info.mock.calls, log.warn.mock.calls]);
     expect(logged).not.toContain('second judgment');
-    expect(logged).not.toContain('store down');
+  });
+
+  it('stores no PDF bytes and records a locator the source can serve back (#1274)', async () => {
+    const { db, judgments } = fakeDb();
+    const put = vi.fn(() => Promise.resolve());
+    await runBulkImport(deps({ db, blobs: { put } }), request);
+    expect(put).not.toHaveBeenCalled();
+    const archive = tar(pdfs);
+    for (const row of judgments) {
+      const values = row.values as {
+        blobKey: string | null;
+        pdfLocator: {
+          bucket: string;
+          archiveKey: string;
+          member: string;
+          offset: number;
+          size: number;
+          sha256: string;
+        };
+      };
+      expect(values.blobKey).toBeNull();
+      const { pdfLocator: loc } = values;
+      expect(loc).toMatchObject({
+        bucket: 'indian-supreme-court-judgments',
+        archiveKey: ARCHIVE,
+        sha256: row.sha256,
+      });
+      const body = archive.subarray(loc.offset, loc.offset + loc.size);
+      expect(createHash('sha256').update(body).digest('hex')).toBe(row.sha256);
+      expect(Buffer.from(body).toString('utf8')).toBe(pdfs[loc.member as keyof typeof pdfs]);
+    }
+    expect(judgments).toHaveLength(3);
   });
 
   it('resumes exactly after a mid-archive budget stop', async () => {

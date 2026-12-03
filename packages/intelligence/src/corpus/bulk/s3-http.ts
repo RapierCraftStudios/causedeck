@@ -3,7 +3,7 @@
 // host; the caller has already cleared the source through `policyFor`.
 import type { BulkObjectSource } from './types.ts';
 
-export type HttpFetch = (url: string) => Promise<Response>;
+export type HttpFetch = (url: string, headers?: Record<string, string>) => Promise<Response>;
 
 const encodeKey = (key: string): string => key.split('/').map(encodeURIComponent).join('/');
 
@@ -34,15 +34,16 @@ export const BULK_DATASET_HOSTS: ReadonlySet<string> = new Set([
 export function createS3HttpSource(
   baseUrl: string,
   // nosemgrep: infra.security.semgrep.causedeck.fetch-to-unlisted-host -- anonymous reads pinned to BULK_DATASET_HOSTS below
-  fetchFn: HttpFetch = (url) => fetch(url),
+  fetchFn: HttpFetch = (url, headers) =>
+    fetch(url, headers === undefined ? undefined : { headers }),
 ): BulkObjectSource {
   const base = new URL(baseUrl);
   if (base.protocol !== 'https:' || !BULK_DATASET_HOSTS.has(base.host)) {
     throw new BulkHttpError(0);
   }
-  const get = async (url: string): Promise<Response> => {
+  const get = async (url: string, range?: string): Promise<Response> => {
     if (new URL(url).host !== base.host) throw new BulkHttpError(0);
-    const response = await fetchFn(url);
+    const response = await fetchFn(url, range === undefined ? undefined : { Range: range });
     if (!response.ok) throw new BulkHttpError(response.status);
     return response;
   };
@@ -70,6 +71,14 @@ export function createS3HttpSource(
     },
     async read(key) {
       return new Uint8Array(await (await get(objectUrl(key))).arrayBuffer());
+    },
+    async readRange(key, offset, length) {
+      if (length <= 0) return new Uint8Array(0);
+      const range = `bytes=${String(offset)}-${String(offset + length - 1)}`;
+      const response = await get(objectUrl(key), range);
+      const body = new Uint8Array(await response.arrayBuffer());
+      // A server that ignores Range answers 200 with the whole object: take the slice ourselves.
+      return response.status === 206 ? body : body.subarray(offset, offset + length);
     },
     async *stream(key) {
       const response = await get(objectUrl(key));

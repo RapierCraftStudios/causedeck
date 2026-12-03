@@ -47,6 +47,20 @@ export interface JudgmentProvenance {
 }
 
 /** How a judgment disposed of the matter (#894); `unknown` whenever no decision sentence says so. */
+/**
+ * A judgment PDF's place in an AWS Open Data archive (#1274). `offset` is the byte position of the
+ * member's data in the archive when it is a plain tar (a ranged read fetches just the member); null
+ * for a gzip archive, which is streamed to the member. `sha256` is the PDF's hash, checked on fetch.
+ */
+export interface JudgmentPdfLocator {
+  bucket: string;
+  archiveKey: string;
+  member: string;
+  offset: number | null;
+  size: number;
+  sha256: string;
+}
+
 export const JUDGMENT_OUTCOMES = [
   'allowed',
   'partly_allowed',
@@ -88,6 +102,16 @@ export const judgment = pgTable(
     judgmentDate: date('judgment_date', { mode: 'string' }),
     /** The stored object key of the original PDF, once a blob store holds it. */
     blobKey: text('blob_key'),
+    /**
+     * Where the original PDF can be fetched on demand from its AWS Open Data archive (#1274): set
+     * instead of `blob_key` for bulk imports, so the bytes are not stored. Null for rows whose PDF
+     * is stored (or absent).
+     */
+    pdfLocator: jsonb('pdf_locator').$type<JudgmentPdfLocator>(),
+    /** When the on-demand PDF was last put in (or read from) the bounded corpus cache; null when not cached. The LRU order. */
+    pdfCachedAt: timestamp('pdf_cached_at', { withTimezone: true }),
+    /** Bytes of the cached copy, summed against the cache cap; null when not cached. */
+    pdfCacheBytes: bigint('pdf_cache_bytes', { mode: 'number' }),
     /** sha256 hex of the fetched body: the dedupe key. */
     sha256: text('sha256').notNull(),
     provenance: jsonb('provenance').$type<JudgmentProvenance>().notNull(),

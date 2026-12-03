@@ -9,7 +9,19 @@
 // itself stays server-side. The original PDF carries the unmasked names, so a judgment whose title is
 // masked or that falls in a sensitive category never offers it (D-053).
 import { db as appDb, schema, type Queryable } from '@causedeck/db';
-import { splitParagraphs } from '@causedeck/intelligence';
+import { serverEnv } from '@causedeck/config/env';
+import {
+  corpusBlobKey,
+  createPgPdfCacheIndex,
+  openLocatedPdf,
+  PdfShaMismatchError,
+  PdfSourceUnavailableError,
+  splitParagraphs,
+  type PdfCacheIndex,
+  type PdfCacheStore,
+  type PdfSourceDeps,
+} from '@causedeck/intelligence';
+import { corpusObjectKey, createObjectStoreFromEnv, type ObjectStore } from '@causedeck/storage';
 import { eq } from 'drizzle-orm';
 
 const { judgment } = schema;
@@ -58,6 +70,7 @@ export async function getJudgmentForReader(
       judgmentDate: judgment.judgmentDate,
       bench: judgment.bench,
       blobKey: judgment.blobKey,
+      pdfLocator: judgment.pdfLocator,
       sensitiveCategory: judgment.sensitiveCategory,
       redactedText: judgment.redactedText,
     })
@@ -75,7 +88,7 @@ export async function getJudgmentForReader(
     courtLevel: row.courtLevel,
     judgmentDate: row.judgmentDate,
     bench: row.bench,
-    hasPdf: servablePdf(row) !== null,
+    hasPdf: servablePdf(row) !== null || locatablePdf(row),
     pages: [...row.redactedText]
       .sort((a, b) => a.pageNo - b.pageNo)
       .map((page) => ({
@@ -89,6 +102,7 @@ export async function getJudgmentForReader(
 
 interface PdfColumns {
   blobKey: string | null;
+  pdfLocator?: schema.JudgmentPdfLocator | null;
   titleMasked: boolean;
   sensitiveCategory: string | null;
 }
@@ -98,6 +112,12 @@ function servablePdf(row: PdfColumns): string | null {
   if (row.blobKey === null || row.blobKey === '') return null;
   if (row.titleMasked || row.sensitiveCategory !== null) return null;
   return row.blobKey;
+}
+
+/** The original is not stored but can be fetched on demand (#1274), under the same masking rules. */
+function locatablePdf(row: PdfColumns): boolean {
+  if (row.pdfLocator == null) return false;
+  return !row.titleMasked && row.sensitiveCategory === null;
 }
 
 /** The stored PDF's object key, or null when it is not stored or may not be served. Server-only. */
@@ -118,4 +138,84 @@ export async function getJudgmentPdfKey(
   // An unredacted judgment is not served at all, its PDF included (D-053).
   if (row?.redactedText == null) return null;
   return servablePdf(row);
+}
+
+/** What the download route does for a judgment's PDF (#1274). */
+export type JudgmentPdfOpening =
+  | { kind: 'absent' }
+  | { kind: 'stored'; key: string }
+  | { kind: 'bytes'; body: Uint8Array }
+  | { kind: 'unavailable' };
+
+export interface OpenJudgmentPdfDeps extends PdfSourceDeps {
+  db?: Queryable;
+  store?: PdfCacheStore;
+  index?: PdfCacheIndex;
+  capBytes?: number;
+}
+
+/** The default cap of the on-demand PDF cache: 20 GiB. */
+export const DEFAULT_PDF_CACHE_MAX_BYTES = 20 * 1024 ** 3;
+
+let envStore: ObjectStore | undefined;
+
+function corpusCacheStore(): PdfCacheStore {
+  envStore ??= createObjectStoreFromEnv(serverEnv());
+  const store = envStore;
+  return {
+    has: async (sha256) => (await store.head(corpusObjectKey(sha256))) !== null,
+    put: (sha256, body) =>
+      store.put({ key: corpusObjectKey(sha256), body, contentType: 'application/pdf' }),
+    delete: (sha256) => store.delete(corpusObjectKey(sha256)),
+  };
+}
+
+/**
+ * The PDF of a judgment for the download route: the stored object's key, or, for an Open Data
+ * judgment kept as a locator, the bytes fetched from the dataset bucket (sha256-verified) and put in
+ * the bounded cache (later opens return the cached key). The reader's rules hold for both: a judgment
+ * that is unredacted, title-masked or sensitive is `absent`. A failed fetch is `unavailable`.
+ */
+export async function openJudgmentPdf(
+  id: string,
+  deps: OpenJudgmentPdfDeps = {},
+): Promise<JudgmentPdfOpening> {
+  const db = deps.db ?? appDb;
+  const [row] = await db
+    .select({
+      sha256: judgment.sha256,
+      blobKey: judgment.blobKey,
+      pdfLocator: judgment.pdfLocator,
+      pdfCachedAt: judgment.pdfCachedAt,
+      titleMasked: judgment.titleMasked,
+      sensitiveCategory: judgment.sensitiveCategory,
+      redactedText: judgment.redactedText,
+    })
+    .from(judgment)
+    .where(eq(judgment.id, id))
+    .limit(1);
+  if (row?.redactedText == null) return { kind: 'absent' };
+  const stored = servablePdf(row);
+  if (stored !== null) return { kind: 'stored', key: stored };
+  if (!locatablePdf(row) || row.pdfLocator == null) return { kind: 'absent' };
+  try {
+    const opened = await openLocatedPdf(
+      {
+        store: deps.store ?? corpusCacheStore(),
+        index: deps.index ?? createPgPdfCacheIndex(db),
+        capBytes:
+          deps.capBytes ?? serverEnv().CORPUS_PDF_CACHE_MAX_BYTES ?? DEFAULT_PDF_CACHE_MAX_BYTES,
+        ...(deps.openSource ? { openSource: deps.openSource } : {}),
+      },
+      { id, sha256: row.sha256, locator: row.pdfLocator, cached: row.pdfCachedAt !== null },
+    );
+    return opened.kind === 'cached'
+      ? { kind: 'stored', key: corpusBlobKey(opened.sha256) }
+      : { kind: 'bytes', body: opened.body };
+  } catch (error) {
+    if (error instanceof PdfSourceUnavailableError || error instanceof PdfShaMismatchError) {
+      return { kind: 'unavailable' };
+    }
+    throw error;
+  }
 }

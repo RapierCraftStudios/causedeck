@@ -60,6 +60,21 @@ export {
   type IngestOutcome,
 } from './ingest.ts';
 export {
+  PdfShaMismatchError,
+  PdfSourceUnavailableError,
+  bucketBaseUrl,
+  createPgPdfCacheIndex,
+  fetchLocatedPdf,
+  openLocatedPdf,
+  type LocatedPdfRow,
+  type OpenPdfDeps,
+  type OpenedPdf,
+  type PdfCacheIndex,
+  type PdfCacheStore,
+  type PdfLocator,
+  type PdfSourceDeps,
+} from './pdf-source.ts';
+export {
   matchJudgmentToTags,
   type MatchablePage,
   type MatchableTag,

@@ -7,6 +7,8 @@ export interface BulkObjectSource {
   list(prefix: string): Promise<string[]>;
   /** A whole small object (the metadata Parquet). */
   read(key: string): Promise<Uint8Array>;
+  /** `length` bytes of an object from `offset` (HTTP range), for fetching one archive member (#1274). */
+  readRange?(key: string, offset: number, length: number): Promise<Uint8Array>;
   /** An archive, in chunks. */
   stream(key: string): AsyncIterable<Uint8Array>;
 }

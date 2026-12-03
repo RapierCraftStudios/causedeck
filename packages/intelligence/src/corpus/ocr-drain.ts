@@ -29,6 +29,8 @@ export interface OcrDrainDeps {
   renderer: PageRenderer;
   /** Reads an original PDF by object key (`corpus/<sha256>.pdf`). */
   readBlob: (key: string) => Promise<Uint8Array>;
+  /** Fetches a PDF that is not stored but located in its Open Data archive (#1274); sha256-verified. */
+  readLocated?: (locator: schema.JudgmentPdfLocator) => Promise<Uint8Array>;
   now?: () => Date;
 }
 
@@ -145,7 +147,7 @@ async function ocrOne(
   report: OcrDrainReport,
 ): Promise<void> {
   const [target] = await deps.db
-    .select({ sha256: judgment.sha256, blobKey: judgment.blobKey })
+    .select({ sha256: judgment.sha256, blobKey: judgment.blobKey, pdfLocator: judgment.pdfLocator })
     .from(judgment)
     .where(eq(judgment.id, row.judgmentId))
     .limit(1);
@@ -153,7 +155,10 @@ async function ocrOne(
   const key = target.blobKey ?? corpusBlobKey(target.sha256);
   let bytes = pdfs.get(key);
   if (bytes === undefined) {
-    bytes = await deps.readBlob(key);
+    bytes =
+      target.blobKey === null && target.pdfLocator !== null && deps.readLocated !== undefined
+        ? await deps.readLocated(target.pdfLocator)
+        : await deps.readBlob(key);
     pdfs.set(key, bytes);
     report.bytes += bytes.byteLength;
   }

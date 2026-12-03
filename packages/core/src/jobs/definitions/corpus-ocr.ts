@@ -14,7 +14,12 @@ import {
   type OcrDrainReport,
   type PageRenderer,
 } from '@causedeck/intelligence';
-import { corpusObjectKey, createObjectStoreFromEnv, type ObjectStore } from '@causedeck/storage';
+import {
+  corpusObjectKey,
+  createCorpusObjectStoreFromEnv,
+  createObjectStoreFromEnv,
+  type ObjectStore,
+} from '@causedeck/storage';
 import type { AiGateway } from '@causedeck/ai';
 import { z } from 'zod';
 
@@ -64,10 +69,13 @@ const EMPTY: CorpusOcrReport = {
 
 let envStore: ObjectStore | undefined;
 
-/** Reads originals at `corpus/<sha256>.pdf` (ADR 0006) from the deployment's object store. */
+/** Reads originals at `corpus/<sha256>.pdf` (ADR 0006) from the deployment's corpus store. */
 function defaultReadBlob(key: string): Promise<Uint8Array> {
   const sha = /^corpus\/([0-9a-f]{64})\.pdf$/.exec(key)?.[1] ?? '';
-  envStore ??= createObjectStoreFromEnv(serverEnv());
+  if (envStore === undefined) {
+    const env = serverEnv();
+    envStore = createCorpusObjectStoreFromEnv(env, createObjectStoreFromEnv(env));
+  }
   return envStore.get(corpusObjectKey(sha)).then((o) => o.body);
 }
 

@@ -175,6 +175,12 @@ Google OAuth, #110 SES, #111 Razorpay, #112 Bedrock, #113 Sarvam, #115 Sentry, #
 | `S3_BUCKET` | string | `causedeck-dev` (non-prod only) | always (dev default outside production) | #21 | — |
 | `S3_ACCESS_KEY` | secret | dev placeholder (non-prod only) | always (dev default outside production) | #21 | #116 |
 | `S3_SECRET_KEY` | secret | dev placeholder (non-prod only) | always (dev default outside production) | #21 | #116 |
+| `CORPUS_STORAGE_PROVIDER` | enum(same\|s3) | `same` | never (defaults to same) | #1275 | — |
+| `CORPUS_S3_ENDPOINT` | url | — | CORPUS_STORAGE_PROVIDER=s3 (for R2 or B2) | #1275 | — |
+| `CORPUS_S3_BUCKET` | string | — | CORPUS_STORAGE_PROVIDER=s3 | #1275 | — |
+| `CORPUS_S3_REGION` | string | `auto` | never (defaults to auto) | #1275 | — |
+| `CORPUS_S3_ACCESS_KEY` | secret | — | CORPUS_STORAGE_PROVIDER=s3 | #1275 | #107 |
+| `CORPUS_S3_SECRET_KEY` | secret | — | CORPUS_STORAGE_PROVIDER=s3 | #1275 | #107 |
 | `BILLING_PROVIDER` | enum(mock\|razorpay) | `mock` | never (defaults to mock) | #28 | — |
 | `RAZORPAY_KEY_ID` | string | — | BILLING_PROVIDER=razorpay | #28 | #111 |
 | `RAZORPAY_SECRET` | secret | — | BILLING_PROVIDER=razorpay | #28 | #111 |

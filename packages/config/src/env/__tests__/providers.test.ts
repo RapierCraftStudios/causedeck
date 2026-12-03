@@ -141,6 +141,30 @@ describe('provider switches', () => {
     expect(env.S3_ACCESS_KEY.reveal()).toBe(productionEnv.S3_ACCESS_KEY);
   });
 
+  it('CORPUS_STORAGE_PROVIDER defaults to same and needs no corpus credentials (#1275)', () => {
+    const env = createEnv({ NODE_ENV: 'test' });
+
+    expect(env.CORPUS_STORAGE_PROVIDER).toBe('same');
+  });
+
+  it('CORPUS_STORAGE_PROVIDER=s3 requires a bucket and keys, redacts them and takes any region (#1275)', () => {
+    expect(() => createEnv({ NODE_ENV: 'test', CORPUS_STORAGE_PROVIDER: 's3' })).toThrow(
+      /CORPUS_S3_BUCKET/,
+    );
+    const env = createEnv({
+      NODE_ENV: 'test',
+      CORPUS_STORAGE_PROVIDER: 's3',
+      CORPUS_S3_ENDPOINT: 'https://acct.r2.cloudflarestorage.com',
+      CORPUS_S3_BUCKET: 'corpus',
+      CORPUS_S3_ACCESS_KEY: 'ck',
+      CORPUS_S3_SECRET_KEY: 'cs',
+    });
+
+    expect(env.CORPUS_S3_REGION).toBe('auto');
+    expect(String(env.CORPUS_S3_ACCESS_KEY)).toBe('[REDACTED]');
+    expect(env.CORPUS_S3_SECRET_KEY?.reveal()).toBe('cs');
+  });
+
   it('AI gateway env (#44): boots in dev and CI without secrets and caps concurrency', () => {
     const env = createEnv({ NODE_ENV: 'test' });
 

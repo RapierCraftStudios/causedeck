@@ -39,6 +39,10 @@ S3_SECRET_KEY=minioadmin
 SMTP_URL=smtp://127.0.0.1:1025
 ```
 
+## Corpus object store (optional, public data only)
+
+`CORPUS_STORAGE_PROVIDER` defaults to `same`: public corpus data (the corpus PDF cache and corpus snapshots under `corpus-export/`) shares the main store. Set it to `s3` with `CORPUS_S3_ENDPOINT`, `CORPUS_S3_BUCKET`, `CORPUS_S3_REGION` and `CORPUS_S3_ACCESS_KEY` / `CORPUS_S3_SECRET_KEY` to put it on an S3-compatible bucket such as Cloudflare R2 (10 GB free, no egress fees) or Backblaze B2 (10 GB free). The corpus store only accepts `corpus/<sha256>.pdf` and `corpus-export/...` keys; uploads, captures, drafts, exports and backups can never be written to it. WAL-G database backups stay on the India-resident store (D-009). See [docs/legal/processors.md](../../docs/legal/processors.md).
+
 | What | User | Password | Notes |
 |---|---|---|---|
 | Postgres superuser | `causedeck` | `causedeck` | Database `causedeck`; for admin work in `psql` only |

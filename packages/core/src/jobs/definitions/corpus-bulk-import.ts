@@ -14,7 +14,12 @@ import {
   type BulkObjectSource,
   type CorpusBlobStore,
 } from '@causedeck/intelligence';
-import { corpusObjectKey, createObjectStoreFromEnv, type ObjectStore } from '@causedeck/storage';
+import {
+  corpusObjectKey,
+  createCorpusObjectStoreFromEnv,
+  createObjectStoreFromEnv,
+  type ObjectStore,
+} from '@causedeck/storage';
 import { z } from 'zod';
 
 import { policyFor, SourceNotCleared } from '../../sources/index.ts';
@@ -76,12 +81,17 @@ export interface CorpusBulkImportDeps {
 let configuredBlobs: CorpusBlobStore | null | undefined;
 let envStore: ObjectStore | undefined;
 
-/** The deployment's object store, writing originals at `corpus/<sha256>.pdf` (ADR 0006). */
+function corpusStoreFromEnv(): ObjectStore {
+  const env = serverEnv();
+  return createCorpusObjectStoreFromEnv(env, createObjectStoreFromEnv(env));
+}
+
+/** The deployment's corpus store (the main store unless `CORPUS_STORAGE_PROVIDER=s3`), writing originals at `corpus/<sha256>.pdf` (ADR 0006). */
 function defaultBlobs(): CorpusBlobStore {
   return {
     put: (key, body, contentType) => {
       const sha = /^corpus\/([0-9a-f]{64})\.pdf$/.exec(key)?.[1] ?? '';
-      envStore ??= createObjectStoreFromEnv(serverEnv());
+      envStore ??= corpusStoreFromEnv();
       return envStore.put({ key: corpusObjectKey(sha), body, contentType });
     },
   };

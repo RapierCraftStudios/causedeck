@@ -94,6 +94,20 @@ export function corpusObjectKey(sha256: string): ObjectKey {
   return key as ObjectKey;
 }
 
+/** A corpus snapshot part (#1275): `corpus-export/<snapshot-id>/<part>.ndjson`, public data only. */
+const CORPUS_EXPORT_KEY =
+  /^corpus-export\/[a-z0-9][a-z0-9-]{0,63}\/[a-z0-9][a-z0-9._-]{0,63}\.ndjson$/;
+
+/** True for a corpus snapshot part's key. */
+export const isCorpusExportKey = (raw: string): boolean => CORPUS_EXPORT_KEY.test(raw);
+
+/** The key of one part of a corpus snapshot; throws `InvalidObjectKeyError` for a malformed id or part. */
+export function corpusExportKey(snapshotId: string, part: string): ObjectKey {
+  const key = `corpus-export/${snapshotId}/${part}.ndjson`;
+  if (!CORPUS_EXPORT_KEY.test(key)) throw new InvalidObjectKeyError('malformed corpus export key');
+  return key as ObjectKey;
+}
+
 /** Parse and validate a stored key; throws `InvalidObjectKeyError` on anything else. */
 export function parseObjectKey(raw: string): ParsedObjectKey {
   if (CORPUS_KEY.test(raw)) {
@@ -101,6 +115,15 @@ export function parseObjectKey(raw: string): ParsedObjectKey {
       key: raw as ObjectKey,
       workspaceId: NO_WORKSPACE,
       kind: 'document',
+      year: 0,
+      id: NO_WORKSPACE,
+    };
+  }
+  if (CORPUS_EXPORT_KEY.test(raw)) {
+    return {
+      key: raw as ObjectKey,
+      workspaceId: NO_WORKSPACE,
+      kind: 'export',
       year: 0,
       id: NO_WORKSPACE,
     };

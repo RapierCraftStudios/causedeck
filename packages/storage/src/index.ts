@@ -4,6 +4,7 @@
  */
 export const packageName: string = '@causedeck/storage';
 
+export * from './corpus-store.ts';
 export * from './health.ts';
 export * from './keys.ts';
 export * from './limits.ts';

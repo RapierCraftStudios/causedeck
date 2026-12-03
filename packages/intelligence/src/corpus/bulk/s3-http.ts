@@ -33,8 +33,8 @@ export const BULK_DATASET_HOSTS: ReadonlySet<string> = new Set([
 
 export function createS3HttpSource(
   baseUrl: string,
-  // nosemgrep: infra.security.semgrep.causedeck.fetch-to-unlisted-host -- anonymous reads pinned to BULK_DATASET_HOSTS below
   fetchFn: HttpFetch = (url, headers) =>
+    // nosemgrep: infra.security.semgrep.causedeck.fetch-to-unlisted-host -- anonymous reads pinned to BULK_DATASET_HOSTS below
     fetch(url, headers === undefined ? undefined : { headers }),
 ): BulkObjectSource {
   const base = new URL(baseUrl);

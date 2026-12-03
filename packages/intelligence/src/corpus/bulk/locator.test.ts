@@ -62,7 +62,7 @@ describe('ranged reads of the dataset bucket', () => {
         new Response(new Uint8Array(archive.subarray(from, (to ?? 0) + 1)), { status: 206 }),
       );
     });
-    let member = new Uint8Array();
+    let member: Uint8Array = new Uint8Array();
     let offset = 0;
     for await (const entry of readTar(chunked(archive, 700))) {
       if (entry.name === 'b.pdf') {

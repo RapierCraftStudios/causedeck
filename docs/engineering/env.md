@@ -132,6 +132,7 @@ Google OAuth, #110 SES, #111 Razorpay, #112 Bedrock, #113 Sarvam, #115 Sentry, #
 | `RESEARCH_EVAL_PRIVATE_DIR` | path | — | never | #899 | — |
 | `CORPUS_OCR_ENABLED` | boolean | `false` | never (off unless set) | #1030 | — |
 | `CORPUS_OCR_DAILY_PAISE` | integer (1-100000000) | `500000` | never (defaults to 500000) | #1030 | — |
+| `CORPUS_PDF_CACHE_MAX_BYTES` | integer (bytes, >= 0) | `21474836480` | never (defaults to 20 GiB) | #1274 | — |
 | `EMBED_PROVIDER` | enum(mock\|bge-m3) | `mock` | never (defaults to mock) | #1198 | — |
 | `BGE_M3_URL` | url | — | EMBED_PROVIDER=bge-m3 | #1198 | — |
 | `BGE_M3_TOKEN` | secret | — | never | #1198 | — |

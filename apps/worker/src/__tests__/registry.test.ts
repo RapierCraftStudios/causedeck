@@ -178,6 +178,7 @@ describe('enqueue', () => {
       'system.data-ops.evaluate',
       'system.corpus.poll',
       'system.corpus.bulk-import',
+      'system.corpus.pdf-backfill',
       'system.corpus.hf-import',
       'system.corpus.redact',
       'system.corpus.segment',

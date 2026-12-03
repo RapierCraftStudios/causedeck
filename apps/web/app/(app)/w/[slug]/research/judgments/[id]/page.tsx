@@ -25,7 +25,7 @@ type Param = string | string[] | undefined;
 
 interface ReaderPageProps {
   params: Promise<{ slug: string; id: string }>;
-  searchParams: Promise<{ page?: Param; para?: Param }>;
+  searchParams: Promise<{ page?: Param; para?: Param; pdf?: Param }>;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -137,7 +137,7 @@ export default async function JudgmentReaderPage({ params, searchParams }: Reade
             <a
               data-slot="reader-download"
               className={buttonVariants({ variant: 'secondary', size: 'sm' })}
-              href={`/api/judgments/${encodeURIComponent(judgment.id)}/pdf`}
+              href={`/api/judgments/${encodeURIComponent(judgment.id)}/pdf?back=${encodeURIComponent(`/w/${slug}/research/judgments/${id}`)}`}
             >
               {t('downloadPdf')}
             </a>
@@ -146,6 +146,11 @@ export default async function JudgmentReaderPage({ params, searchParams }: Reade
           )}
           <p className="text-muted-foreground text-xs">{t('anonymised')}</p>
         </div>
+        {query.pdf === 'unavailable' ? (
+          <p role="alert" data-slot="reader-pdf-unavailable" className="text-destructive text-sm">
+            {t('pdfUnavailable')}
+          </p>
+        ) : null}
       </header>
 
       {judgment.pages.map((page) => {

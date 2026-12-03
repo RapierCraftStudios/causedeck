@@ -281,6 +281,7 @@
       "cited": "Cited paragraph",
       "downloadPdf": "Download PDF",
       "noPdf": "The original PDF is not stored.",
+      "pdfUnavailable": "The original PDF could not be fetched from its source right now. Try again in a few minutes.",
       "notFound": "This judgment is not available",
       "notFoundHint": "It is not in the corpus, or its anonymised text is not ready yet.",
       "denied": "You do not have permission to read judgments."

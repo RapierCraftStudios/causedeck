@@ -68,7 +68,7 @@ const withIntl = (ui: ReactElement) =>
     </NextIntlClientProvider>,
   );
 
-async function open(query: { page?: string; para?: string } = {}, id = ID) {
+async function open(query: { page?: string; para?: string; pdf?: string } = {}, id = ID) {
   return withIntl(
     await ReaderPage({
       params: Promise.resolve({ slug: 'demo', id }),
@@ -146,8 +146,20 @@ describe('judgment reader page', () => {
     state.get.mockResolvedValue({ ...JUDGMENT, titleMasked: false, hasPdf: true });
     container = await open();
     const download = container.querySelector('[data-slot="reader-download"]');
-    expect(download?.getAttribute('href')).toBe(`/api/judgments/${ID}/pdf`);
+    expect(download?.getAttribute('href')).toBe(
+      `/api/judgments/${ID}/pdf?back=${encodeURIComponent(`/w/demo/research/judgments/${ID}`)}`,
+    );
     expect(download?.textContent).toBe(en.downloadPdf);
+    expect(container.querySelector('[data-slot="reader-pdf-unavailable"]')).toBeNull();
+  });
+
+  it('shows the source-unavailable notice after a failed PDF fetch (pdf=unavailable)', async () => {
+    state.get.mockResolvedValue({ ...JUDGMENT, titleMasked: false, hasPdf: true });
+    const container = await open({ pdf: 'unavailable' });
+    expect(container.querySelector('[data-slot="reader-pdf-unavailable"]')?.textContent).toBe(
+      en.pdfUnavailable,
+    );
+    expect(container.querySelector('[data-slot="reader-page"]')).not.toBeNull();
   });
 
   it('shows the not-available state for an absent or unredacted judgment and a bad id', async () => {

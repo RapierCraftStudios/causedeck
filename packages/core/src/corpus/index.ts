@@ -10,6 +10,10 @@ export { findContributedOrders, type FindContributedOrdersQuery } from './contri
 export {
   getJudgmentForReader,
   getJudgmentPdfKey,
+  openJudgmentPdf,
+  DEFAULT_PDF_CACHE_MAX_BYTES,
+  type JudgmentPdfOpening,
+  type OpenJudgmentPdfDeps,
   type JudgmentForReader,
   type ReaderPage,
   type ReaderParagraph,

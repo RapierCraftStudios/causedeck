@@ -205,7 +205,7 @@ export async function runBulkImport(
 
       let position = 0;
       let finished = true;
-      const batch: { name: string; data: Uint8Array }[] = [];
+      const batch: { name: string; member: string; offset: number; data: Uint8Array }[] = [];
       const delta = { added: 0, dupes: 0, failed: 0, bytes: 0 };
 
       const flush = async (): Promise<void> => {
@@ -218,6 +218,14 @@ export async function runBulkImport(
               return await storeJudgment(deps, {
                 sourceId: request.sourceId,
                 bytes: entry.data,
+                locator: {
+                  bucket: new URL(request.baseUrl).host.split('.')[0] ?? '',
+                  archiveKey: archive.key,
+                  member: entry.member,
+                  offset: /\.(tar\.gz|tgz)$/i.test(archive.key) ? null : entry.offset,
+                  size: entry.data.byteLength,
+                  sha256,
+                },
                 metadata: entryMetadata(request.sourceId, entry.name, metadata.get(entry.name)),
                 provenance: {
                   url: new URL(`${archive.key}#${entry.name}`, request.baseUrl).toString(),
@@ -303,7 +311,12 @@ export async function runBulkImport(
         if (!/\.pdf$/i.test(entry.name)) continue;
         seen += 1;
         if (seen <= cursor.position) continue;
-        batch.push({ name: entry.name.split('/').pop() ?? entry.name, data: entry.data });
+        batch.push({
+          name: entry.name.split('/').pop() ?? entry.name,
+          member: entry.name,
+          offset: entry.offset,
+          data: entry.data,
+        });
         if (batch.length >= concurrency) {
           await flush();
           if (exhausted() || Boolean(signal?.aborted)) {

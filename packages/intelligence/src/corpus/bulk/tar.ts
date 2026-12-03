@@ -7,6 +7,8 @@ import { Readable } from 'node:stream';
 export interface TarEntry {
   name: string;
   data: Uint8Array;
+  /** Byte position of `data` in the (uncompressed) tar stream: what a ranged read of a plain tar needs (#1274). */
+  offset: number;
 }
 
 const BLOCK = 512;
@@ -48,6 +50,8 @@ export async function* readTar(
   let offset = 0;
   /** Unconsumed bytes across `pending`. */
   let available = 0;
+  /** Bytes consumed from the stream so far. */
+  let position = 0;
   const iterator = chunks[Symbol.asyncIterator]();
   let ended = false;
 
@@ -78,6 +82,7 @@ export async function* readTar(
       const count = Math.min(head.byteLength - offset, n - done);
       into?.set(head.subarray(offset, offset + count), done);
       done += count;
+      position += count;
       offset += count;
       available -= count;
       if (offset === head.byteLength) {
@@ -100,6 +105,7 @@ export async function* readTar(
     const header = await take(BLOCK);
     if (header === null || header.every((b) => b === 0)) return;
     const size = entrySize(header);
+    const dataOffset = position;
     const type = String.fromCharCode(header[156] ?? 0x30);
     const data = await take(size);
     if (data === null) return;
@@ -121,6 +127,6 @@ export async function* readTar(
     const prefix = text(header, 345, 500);
     const name = longName ?? (prefix === '' ? '' : `${prefix}/`) + text(header, 0, 100);
     longName = null;
-    yield { name, data };
+    yield { name, data, offset: dataOffset };
   }
 }

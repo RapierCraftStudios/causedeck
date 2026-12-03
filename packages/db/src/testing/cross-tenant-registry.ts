@@ -1354,6 +1354,10 @@ export const NOT_A_SERVICE: Readonly<Record<string, string>> = {
     'global table `judgment` (GLOBAL_TABLES, no workspace_id, no RLS): public judgments, the same for every workspace, redacted_text only (D-053), never tenant data',
   getJudgmentPdfKey:
     'global table `judgment` (GLOBAL_TABLES, no workspace_id, no RLS): the object key of a public judgment PDF, the same for every workspace, never tenant data',
+  // on-demand judgment PDFs (#1274): the same global judgment rows and the bounded corpus PDF cache
+  openJudgmentPdf:
+    'global table `judgment` (GLOBAL_TABLES, no workspace_id, no RLS): fetches, verifies and caches the original of a public judgment, the same for every workspace, never tenant data',
+  DEFAULT_PDF_CACHE_MAX_BYTES: 'constant',
   // corpus OCR drain (#1030): queue depth and parked pages of the global `corpus_ocr_queue`
   ocrQueueStats:
     'global table `corpus_ocr_queue` (GLOBAL_TABLES, no workspace_id, no RLS): judgment page ids and error codes of the public corpus, never tenant data',

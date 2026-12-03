@@ -7,12 +7,14 @@
 import { serverEnv } from '@causedeck/config/env';
 import { db as rootDb, type Queryable } from '@causedeck/db';
 import {
+  fetchLocatedPdf,
   createGatewayOcr,
   drainOcrQueue,
   mupdfRenderer,
   DEFAULT_OCR_DRAIN_BUDGET,
   type OcrDrainReport,
   type PageRenderer,
+  type PdfLocator,
 } from '@causedeck/intelligence';
 import { corpusObjectKey, createObjectStoreFromEnv, type ObjectStore } from '@causedeck/storage';
 import type { AiGateway } from '@causedeck/ai';
@@ -47,6 +49,7 @@ export interface CorpusOcrDeps {
   gateway?: AiGateway;
   renderer?: PageRenderer;
   readBlob?: (key: string) => Promise<Uint8Array>;
+  readLocated?: (locator: PdfLocator) => Promise<Uint8Array>;
   now?: () => Date;
   /** Platform daily AI budget in paise; defaults to `CORPUS_OCR_DAILY_PAISE`. */
   dailyPaise?: number;
@@ -99,6 +102,7 @@ export async function runCorpusOcr(
       }),
       renderer: deps.renderer ?? mupdfRenderer,
       readBlob: deps.readBlob ?? defaultReadBlob,
+      readLocated: deps.readLocated ?? fetchLocatedPdf,
       ...(deps.now ? { now: deps.now } : {}),
     },
     {

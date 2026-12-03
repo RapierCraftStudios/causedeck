@@ -126,6 +126,8 @@ export async function storeJudgment(
     bytes: Uint8Array;
     provenance: schema.JudgmentProvenance;
     metadata?: JudgmentMetadata;
+    /** Where the PDF can be fetched on demand (AWS Open Data, #1274): the bytes are then not stored. */
+    locator?: schema.JudgmentPdfLocator;
   },
 ): Promise<StoredOutcome> {
   const { sha256 } = input.provenance;
@@ -159,7 +161,7 @@ export async function storeJudgment(
   const redacted = redactJudgment({ pages, bench });
 
   let blobKey: string | null = null;
-  if (deps.blobs !== undefined && deps.blobs !== null) {
+  if (input.locator === undefined && deps.blobs !== undefined && deps.blobs !== null) {
     blobKey = corpusBlobKey(sha256);
     await deps.blobs.put(blobKey, input.bytes, 'application/pdf');
   }
@@ -174,6 +176,7 @@ export async function storeJudgment(
       bench,
       judgmentDate: header.judgmentDate ?? meta.judgmentDate ?? null,
       blobKey,
+      pdfLocator: input.locator ?? null,
       sha256,
       provenance: input.provenance,
       pageText: pages,

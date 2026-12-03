@@ -24,7 +24,10 @@ const brokenRenderer: PageRenderer = {
   open: () => Promise.reject(Object.assign(new Error('bad pdf'), { code: 'RENDER_FAILED' })),
 };
 
-async function seed(db: Queryable): Promise<string> {
+async function seed(
+  db: Queryable,
+  over: Partial<typeof judgment.$inferInsert> = {},
+): Promise<string> {
   const [row] = await db
     .insert(judgment)
     .values({
@@ -47,6 +50,7 @@ async function seed(db: Queryable): Promise<string> {
         { pageNo: 1, text: 'typed page one' },
         { pageNo: 2, text: '' },
       ],
+      ...over,
     })
     .returning({ id: judgment.id });
   const id = (row as { id: string }).id;
@@ -89,6 +93,32 @@ describe('system.corpus.ocr', () => {
       const [tenant] = await tx.select({ n: sql<number>`count(*)::int` }).from(aiCall);
       expect(tenant?.n).toBe(0);
       expect(PLATFORM_AI_SCOPE).toBe('platform');
+    });
+  });
+
+  it('reads a located (not stored) original through its locator, never the blob store (#1274)', async () => {
+    await withTestDb(async (tx) => {
+      const locator = {
+        bucket: 'indian-supreme-court-judgments',
+        archiveKey: 'data/tar/year=2023/english/english.tar',
+        member: 'j.pdf',
+        offset: 512,
+        size: 3,
+        sha256: SHA,
+      };
+      const id = await seed(tx, { blobKey: null, pdfLocator: locator });
+      const readBlob = vi.fn();
+      const readLocated = vi.fn(() => Promise.resolve(PDF));
+      const report = await runCorpusOcr(
+        { log },
+        {},
+        { db: tx, enabled: true, renderer: okRenderer, readBlob, readLocated },
+      );
+      expect(report).toMatchObject({ claimed: 1, done: 1, parked: 0 });
+      expect(readLocated).toHaveBeenCalledWith(locator);
+      expect(readBlob).not.toHaveBeenCalled();
+      const [row] = await tx.select().from(judgment).where(eq(judgment.id, id));
+      expect(row?.pageText[1]).toMatchObject({ pageNo: 2, source: 'ocr' });
     });
   });
 

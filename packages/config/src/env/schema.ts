@@ -415,6 +415,15 @@ export const serverKeys = {
     requiredWhen: 'never (defaults to 500000)',
     ownerIssue: 1030,
   },
+  CORPUS_PDF_CACHE_MAX_BYTES: {
+    domain: 'server',
+    type: 'integer (bytes, >= 0)',
+    description:
+      'Size cap of the on-demand cache of AWS Open Data judgment PDFs in the corpus blob store; the least recently used are evicted to stay under it.',
+    default: '21474836480',
+    requiredWhen: 'never (defaults to 20 GiB)',
+    ownerIssue: 1274,
+  },
   EMBED_PROVIDER: {
     domain: 'server',
     type: 'enum(mock|bge-m3)',
@@ -692,6 +701,13 @@ export const serverShape = {
     .max(100_000_000)
     .optional()
     .describe(d(serverKeys.CORPUS_OCR_DAILY_PAISE)),
+  // On-demand judgment PDF cache (#1274): bytes, default 20 GiB.
+  CORPUS_PDF_CACHE_MAX_BYTES: z.coerce
+    .number()
+    .int()
+    .min(0)
+    .optional()
+    .describe(d(serverKeys.CORPUS_PDF_CACHE_MAX_BYTES)),
   // Corpus embeddings (#1198): the mock unless EMBED_PROVIDER=bge-m3 with BGE_M3_URL.
   EMBED_PROVIDER: z.enum(['mock', 'bge-m3']).describe(d(serverKeys.EMBED_PROVIDER)),
   BGE_M3_URL: z.url().optional().describe(d(serverKeys.BGE_M3_URL)),

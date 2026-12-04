@@ -14,3 +14,9 @@ export {
   type ReaderPage,
   type ReaderParagraph,
 } from './reader.ts';
+export {
+  exportCorpusSnapshot,
+  importCorpusSnapshot,
+  type CorpusSnapshotDeps,
+  type CorpusSnapshotManifest,
+} from './snapshot.ts';

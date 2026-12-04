@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  corpusExportKey,
   corpusObjectKey,
   InvalidObjectKeyError,
+  isCorpusExportKey,
   isObjectKey,
   objectKey,
   parseObjectKey,
@@ -129,5 +131,17 @@ describe('corpus object keys (#890)', () => {
     await store.put({ key, body: new Uint8Array([1]), contentType: 'application/pdf' });
     expect(() => corpusObjectKey('abc')).toThrow(InvalidObjectKeyError);
     expect(() => parseObjectKey('corpus/../x.pdf')).toThrow(InvalidObjectKeyError);
+  });
+});
+
+describe('corpus export keys (#1275)', () => {
+  it('accepts only corpus-export/<snapshot-id>/<part>.ndjson', () => {
+    const key = corpusExportKey('snap-1', 'segments-0001');
+    expect(key).toBe('corpus-export/snap-1/segments-0001.ndjson');
+    expect(isCorpusExportKey(key)).toBe(true);
+    expect(parseObjectKey(key).key).toBe(key);
+    expect(isCorpusExportKey(`ws/${WS}/document/2026/${ID}`)).toBe(false);
+    expect(() => corpusExportKey('../x', 'p')).toThrow(InvalidObjectKeyError);
+    expect(() => parseObjectKey('corpus-export/../x.ndjson')).toThrow(InvalidObjectKeyError);
   });
 });

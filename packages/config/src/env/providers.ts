@@ -265,6 +265,55 @@ export const providerKeys = {
     credentialIssue: 116,
     secret: true,
   },
+  CORPUS_STORAGE_PROVIDER: {
+    domain: 'storage',
+    type: 'enum(same|s3)',
+    description:
+      'Object store for public corpus data only (PDF cache, corpus snapshots; #1275). `same` uses the main store; `s3` uses a separate S3-compatible store (Cloudflare R2, Backblaze B2) that is never given client data.',
+    default: 'same',
+    requiredWhen: 'never (defaults to same)',
+    ownerIssue: 1275,
+  },
+  CORPUS_S3_ENDPOINT: {
+    domain: 'storage',
+    type: 'url',
+    description: 'S3-compatible endpoint of the corpus store (R2 or B2). Omit for AWS S3.',
+    requiredWhen: 'CORPUS_STORAGE_PROVIDER=s3 (for R2 or B2)',
+    ownerIssue: 1275,
+  },
+  CORPUS_S3_BUCKET: {
+    domain: 'storage',
+    type: 'string',
+    description: 'Bucket for public corpus data.',
+    requiredWhen: 'CORPUS_STORAGE_PROVIDER=s3',
+    ownerIssue: 1275,
+  },
+  CORPUS_S3_REGION: {
+    domain: 'storage',
+    type: 'string',
+    description: 'Corpus store region (`auto` for R2). Public data, so no India-region rule.',
+    default: 'auto',
+    requiredWhen: 'never (defaults to auto)',
+    ownerIssue: 1275,
+  },
+  CORPUS_S3_ACCESS_KEY: {
+    domain: 'storage',
+    type: 'secret',
+    description: 'Corpus store access key.',
+    requiredWhen: 'CORPUS_STORAGE_PROVIDER=s3',
+    ownerIssue: 1275,
+    credentialIssue: 107,
+    secret: true,
+  },
+  CORPUS_S3_SECRET_KEY: {
+    domain: 'storage',
+    type: 'secret',
+    description: 'Corpus store secret key.',
+    requiredWhen: 'CORPUS_STORAGE_PROVIDER=s3',
+    ownerIssue: 1275,
+    credentialIssue: 107,
+    secret: true,
+  },
   BILLING_PROVIDER: {
     domain: 'billing',
     type: 'enum(mock|razorpay)',
@@ -444,6 +493,30 @@ export const storageProvider = z.discriminatedUnion('STORAGE_PROVIDER', [
   }),
 ]);
 
+// A flat object plus a refinement, not a discriminated union: another union variant multiplies the
+// `ProviderEnv` intersection and tips it past TS2590 (see `citationResolver`).
+export const corpusStorageProvider = z
+  .object({
+    CORPUS_STORAGE_PROVIDER: z.enum(['same', 's3']).describe(d('CORPUS_STORAGE_PROVIDER')),
+    CORPUS_S3_ENDPOINT: z.url().optional().describe(d('CORPUS_S3_ENDPOINT')),
+    CORPUS_S3_REGION: required.optional().describe(d('CORPUS_S3_REGION')),
+    CORPUS_S3_BUCKET: required.optional().describe(d('CORPUS_S3_BUCKET')),
+    CORPUS_S3_ACCESS_KEY: secret(required).optional().describe(d('CORPUS_S3_ACCESS_KEY')),
+    CORPUS_S3_SECRET_KEY: secret(required).optional().describe(d('CORPUS_S3_SECRET_KEY')),
+  })
+  .superRefine((env, ctx) => {
+    if (env.CORPUS_STORAGE_PROVIDER !== 's3') return;
+    for (const key of [
+      'CORPUS_S3_BUCKET',
+      'CORPUS_S3_ACCESS_KEY',
+      'CORPUS_S3_SECRET_KEY',
+    ] as const) {
+      if (env[key] === undefined) {
+        ctx.addIssue({ code: 'custom', path: [key], message: 'is required' });
+      }
+    }
+  });
+
 export const billingProvider = z.discriminatedUnion('BILLING_PROVIDER', [
   z.object({ BILLING_PROVIDER: z.literal('mock').describe(d('BILLING_PROVIDER')) }),
   z.object({
@@ -474,6 +547,7 @@ export const providerSchemas = [
   aiProvider,
   citationResolver,
   storageProvider,
+  corpusStorageProvider,
   billingProvider,
   googleAuth,
   sentry,
@@ -494,6 +568,7 @@ export type ProviderEnv = z.output<typeof emailProvider> &
   z.output<typeof aiProvider> &
   z.output<typeof citationResolver> &
   z.output<typeof storageProvider> &
+  z.output<typeof corpusStorageProvider> &
   z.output<typeof billingProvider> &
   z.output<typeof googleAuth> &
   z.output<typeof sentry>;

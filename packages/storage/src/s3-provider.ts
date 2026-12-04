@@ -46,6 +46,11 @@ export interface S3ObjectStoreOptions {
   forcePathStyle?: boolean;
   /** Allow a region outside India; only with `AWS_REGION_OVERRIDE_ACK`. */
   allowNonIndiaRegion?: boolean;
+  /**
+   * Public corpus store only (#1275, `corpus-store.ts`): skip the India-region and R2 refusals,
+   * which exist to keep tenant data resident. Never set for a store that can hold client data.
+   */
+  allowPublicCorpusEndpoint?: boolean;
   /** Clock used to sign URLs; defaults to the system clock. */
   now?: () => Date;
 }
@@ -95,12 +100,13 @@ function isNotFound(error: unknown): boolean {
 
 export function createS3ObjectStore(options: S3ObjectStoreOptions): ObjectStore {
   const { endpoint, region, bucket, accessKey, secretKey } = options;
-  if (!isIndiaRegion(region) && options.allowNonIndiaRegion !== true) {
+  const publicCorpus = options.allowPublicCorpusEndpoint === true;
+  if (!publicCorpus && !isIndiaRegion(region) && options.allowNonIndiaRegion !== true) {
     throw new StorageConfigError(
       `storage region ${region} is outside India (${INDIA_AWS_REGIONS.join(', ')}); set AWS_REGION_OVERRIDE_ACK to allow it`,
     );
   }
-  if (endpoint !== undefined && isR2(endpoint)) {
+  if (!publicCorpus && endpoint !== undefined && isR2(endpoint)) {
     throw new StorageConfigError('Cloudflare R2 must not hold tenant documents');
   }
   if (bucket.length === 0) throw new StorageConfigError('storage bucket is required');

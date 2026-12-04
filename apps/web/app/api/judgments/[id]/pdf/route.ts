@@ -15,7 +15,7 @@ import {
 import { z } from 'zod';
 
 import { getSession } from '../../../../../lib/auth.ts';
-import { objectStore } from '../../../../../lib/storage.ts';
+import { corpusStore } from '../../../../../lib/storage.ts';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -39,7 +39,7 @@ export async function GET(_request: Request, context: RouteContext): Promise<Res
   // Only corpus originals (`corpus/<sha256>.pdf`): never a workspace object.
   if (key === null || !isCorpusObjectKey(key)) return json(404, { error: 'not_found' });
 
-  const signed = await objectStore().presignGet(key as ObjectKey, {
+  const signed = await corpusStore().presignGet(key as ObjectKey, {
     expiresInSeconds: DOWNLOAD_URL_TTL_SECONDS,
     contentDisposition: attachmentDisposition(`${id.data}.pdf`),
     contentType: 'application/pdf',

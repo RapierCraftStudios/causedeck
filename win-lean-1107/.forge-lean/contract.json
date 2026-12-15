@@ -1,0 +1,140 @@
+{
+ "requirements": [
+  {
+   "id": "R1",
+   "quote": "The spec passes alone and in the full core shard, with the real date before and after T0",
+   "disposition": "deliver",
+   "verify": "in_lane"
+  },
+  {
+   "id": "R2",
+   "quote": "No shared `rate_limit` key between tests that use different clocks",
+   "disposition": "deliver",
+   "verify": "in_lane"
+  }
+ ],
+ "deliverables": [
+  {
+   "id": "D1",
+   "path": "packages/core/src/whatsapp-link/__tests__/whatsapp-otp-send.test.ts",
+   "change": "In setup(), delete schema.whatsappLink and schema.whatsappOtpChallenge in BOTH seeded.a.id and seeded.b.id (inWorkspace per workspace), with a comment that the seeder stamps its pending challenge with the real DB clock. In 'limits sends per number, across members', use a dedicated constant number used by no other test in the repo (e.g. LIMIT_NUMBER = '+919811071107'; grep the repo to confirm it is unused) for every request in the loop and the refused 6th request. Before the loop, assert that workspace B (other) has no whatsappOtpChallenge row. Keep the existing assertions (code RATE_LIMITED, outbox length WHATSAPP_OTP_NUMBER_LIMIT.max).",
+   "requirements": [
+    "R1",
+    "R2"
+   ]
+  },
+  {
+   "id": "D2",
+   "path": "packages/core/src/whatsapp-link/__tests__/whatsapp-link.test.ts",
+   "change": "Same hardening in setup(): clear whatsappLink and whatsappOtpChallenge in both seeded.a.id and seeded.b.id, and update the comment ('The seeders already linked the owners') to say both workspaces. Do not change any case's assertions.",
+   "requirements": [
+    "R1"
+   ]
+  }
+ ],
+ "preserve": [
+  {
+   "id": "P1",
+   "what": "Service behaviour is unchanged: resend cooldown, per-number limit {max:5, 1h} and per-member limit {max:10, 1h} in packages/core/src/whatsapp-link/link.ts (no edits to this file)"
+  },
+  {
+   "id": "P2",
+   "what": "consumeRateLimit fixed-window semantics in packages/auth/src/rate-limit.ts (no edits)"
+  },
+  {
+   "id": "P3",
+   "what": "seedTwoTenants still seeds a pending whatsapp_otp_challenge per workspace; the cross-tenant suites (packages/core/src/__tests__/cross-tenant/whatsapp-link.test.ts, packages/db/src/testing/two-tenants.ts) rely on it, so the seeder is not edited"
+  },
+  {
+   "id": "P4",
+   "what": "The other cases in packages/core/src/whatsapp-link/__tests__/whatsapp-otp-send.test.ts keep NUMBER '+919812345678' and their assertions, including the log/audit check that no line contains '9812345678'"
+  }
+ ],
+ "validate": [
+  {
+   "id": "V1",
+   "command": "cd packages/core && node node_modules/vitest/vitest.mjs run src/whatsapp-link/__tests__/whatsapp-otp-send.test.ts src/whatsapp-link/__tests__/whatsapp-link.test.ts --maxWorkers=1"
+  },
+  {
+   "id": "V2",
+   "command": "cd packages/core && node node_modules/vitest/vitest.mjs run src/__tests__/cross-tenant/whatsapp-link.test.ts --maxWorkers=1"
+  },
+  {
+   "id": "V3",
+   "command": "cd packages/core && node node_modules/eslint/bin/eslint.js src/whatsapp-link/__tests__/whatsapp-otp-send.test.ts src/whatsapp-link/__tests__/whatsapp-link.test.ts"
+  },
+  {
+   "id": "G1",
+   "command": "cd packages/core && node node_modules/vitest/vitest.mjs run src/whatsapp-link src/__tests__/cross-tenant/whatsapp-link.test.ts --maxWorkers=1",
+   "regression": true
+  }
+ ],
+ "regression": [
+  {
+   "id": "G1",
+   "command": "cd packages/core && node node_modules/vitest/vitest.mjs run src/whatsapp-link src/__tests__/cross-tenant/whatsapp-link.test.ts --maxWorkers=1",
+   "covers": "every whatsapp-link spec in core plus the cross-tenant whatsapp-link service probe that relies on the seeded challenge"
+  }
+ ],
+ "decisions": [
+  {
+   "id": "K1",
+   "choice": "Fix the test fixture, not the service or the shared seeder: clear workspace B's seeded whatsapp rows in the spec setup.",
+   "justification": "The cooldown read in packages/core/src/whatsapp-link/link.ts:138-140 correctly treats a challenge created after `now` as too recent. The seeded row (packages/db/src/testing/two-tenants.ts:1552-1566, DB-default created_at at packages/db/src/schema/whatsapp-link.ts:62) is needed by cross-tenant suites. The spec already clears workspace A the same way (whatsapp-otp-send.test.ts:42-45).",
+   "source": "precedent"
+  },
+  {
+   "id": "K2",
+   "choice": "The issue's suspected rate_limit carry-over is not the cause; R2 is delivered by giving the per-number case a test-unique number rather than by clearing rate_limit rows.",
+   "justification": "withTestDb rolls back (packages/db/src/testing/index.ts:48-60) and each vitest run gets a fresh container (packages/db/src/testing/global-setup.ts). The only other writer of the +919812345678 number key with a different (real) clock is apps/web/__tests__/cross-tenant-actions.test.ts:687 through the committing testAppDb() (:39-40). A unique number removes the shared key without touching the app role's rate_limit access.",
+   "source": "spec"
+  },
+  {
+   "id": "K3",
+   "choice": "Validate, regression and repro commands call the lockfile-installed vitest/eslint entry points of @causedeck/core through node (cd packages/core && node node_modules/vitest/vitest.mjs ...), not pnpm.",
+   "justification": "pnpm is not on PATH in the base worktree. vitest and eslint are devDependencies of packages/core (packages/core/package.json:106,111, catalog-pinned in pnpm-lock.yaml), and the package scripts run the same binaries (packages/core/package.json:74,76: eslint ., vitest run).",
+   "source": "precedent"
+  }
+ ],
+ "repro_test": {
+  "path": "packages/core/src/whatsapp-link/__tests__/whatsapp-otp-send.test.ts",
+  "id": "whatsapp link code delivery (#711) > limits sends per number, across members",
+  "command": "cd packages/core && node node_modules/vitest/vitest.mjs run src/whatsapp-link/__tests__/whatsapp-otp-send.test.ts -t 'limits sends per number, across members' --maxWorkers=1"
+ },
+ "test_plan": [
+  {
+   "requirement": "R1",
+   "proof": "Driving two members in different workspaces with an injected clock at T0 succeeds for 5 alternating sends and refuses the 6th with RATE_LIMITED, whatever the wall clock is: no row read by the flow (pending challenge, rate_limit counter) carries the real clock.",
+   "level": "integration",
+   "level_reason": "The defect is a real-clock fixture row read by the cooldown SQL in a real Postgres transaction; only the DB-backed spec can observe it, and mocking the DB would hide it.",
+   "repro": "whatsapp link code delivery (#711) > limits sends per number, across members",
+   "regression": [
+    "other cases in whatsapp-otp-send.test.ts",
+    "packages/core/src/whatsapp-link/__tests__/whatsapp-link.test.ts",
+    "packages/core/src/__tests__/cross-tenant/whatsapp-link.test.ts"
+   ],
+   "env": [
+    "Docker (testcontainers Postgres via @causedeck/db/testing/global-setup)",
+    "@causedeck/core",
+    "@causedeck/db/testing"
+   ],
+   "command": "cd packages/core && node node_modules/vitest/vitest.mjs run src/whatsapp-link/__tests__/whatsapp-otp-send.test.ts -t 'limits sends per number, across members' --maxWorkers=1"
+  },
+  {
+   "requirement": "R2",
+   "proof": "The per-number limit case counts under a rate_limit key used by no other test (a number found nowhere else in the repo), so the first send counts 1 and exactly WHATSAPP_OTP_NUMBER_LIMIT.max sends reach the outbox.",
+   "level": "integration",
+   "level_reason": "The counter lives in the rate_limit table; the DB-backed spec is the cheapest place that shows the count starts from a clean key.",
+   "repro": "whatsapp link code delivery (#711) > limits sends per number, across members",
+   "regression": [
+    "packages/core/src/whatsapp-link/__tests__/whatsapp-link.test.ts",
+    "apps/web/__tests__/cross-tenant-actions.test.ts (unchanged; still uses +919812345678)"
+   ],
+   "env": [
+    "Docker (testcontainers Postgres)",
+    "@causedeck/core"
+   ],
+   "command": "cd packages/core && node node_modules/vitest/vitest.mjs run src/whatsapp-link/__tests__/whatsapp-otp-send.test.ts --maxWorkers=1"
+  }
+ ]
+}

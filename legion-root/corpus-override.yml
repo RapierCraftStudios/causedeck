@@ -1,0 +1,9 @@
+services:
+  worker:
+    environment:
+      NODE_OPTIONS: --max-old-space-size=4096
+    deploy:
+      resources:
+        limits:
+          memory: 5120m
+          cpus: '2'
